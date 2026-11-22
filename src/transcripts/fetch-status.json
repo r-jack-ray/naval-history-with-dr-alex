@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-11-20T15:25:44.306Z",
+  "updatedAt": "2026-11-22T02:56:52.827Z",
   "inputPath": "src/channel/episodes.json",
   "outputRoot": "src/transcripts",
   "requestDelayMs": 5000,
@@ -9,24 +9,24 @@
   "pendingHandoffTxtPaths": [],
   "blockedVerticalStreamIds": [],
   "stats": {
-    "inputVideoCount": 2247,
-    "skippedStoredCount": 2223,
-    "skippedDeferredCount": 5,
+    "inputVideoCount": 2255,
+    "skippedStoredCount": 2226,
+    "skippedDeferredCount": 6,
     "skippedShortDurationCount": 0,
     "skippedVerticalStreamCount": 0,
     "deferredCounts": {
-      "upcoming": 4,
+      "upcoming": 5,
       "live_in_progress": 1,
       "processing": 0,
       "metadata_missing": 0,
       "invalid_metadata": 0
     },
-    "skippedPreviousFailureCount": 15,
-    "attemptedCount": 4,
-    "fetchedCount": 3,
+    "skippedPreviousFailureCount": 16,
+    "attemptedCount": 7,
+    "fetchedCount": 6,
     "failedCount": 1,
-    "pendingCount": 15,
-    "totalFailureCount": 16
+    "pendingCount": 16,
+    "totalFailureCount": 17
   },
   "failures": [
     {
@@ -60,6 +60,14 @@
       "error": "No caption tracks found for video: 8vkrEqP1xUM.",
       "title": "Bruships 230: Naval History Questions Answered Live...2nd Start",
       "videoDateAt": "2026-02-01T21:10:48Z"
+    },
+    {
+      "videoId": "aC9vIoWCyNw",
+      "attemptedAt": "2026-11-22T02:55:05.298Z",
+      "classification": "no_caption_tracks",
+      "error": "No caption tracks found for video: aC9vIoWCyNw.",
+      "title": "Historiophon 2026 part 15 of 18",
+      "videoDateAt": "2026-11-21T12:59:21Z"
     },
     {
       "videoId": "cP_PpcABQFQ",
