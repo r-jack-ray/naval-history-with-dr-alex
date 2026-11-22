@@ -61,8 +61,10 @@ transcripts, defers videos whose metadata does not yet prove completion and
 processing, uses one shared 60-second request limiter, and writes schema-2
 `fetch-status.json` after each attempt. It preserves saved failures instead of
 automatically retrying unavailable transcripts, and it does not force-refetch
-valid TXT. The lower-level base command retains `--retry-failed` for explicit
-recovery runs.
+valid TXT. For a recovery run with the same delay, use
+`npm run alternate:fetch:transcripts:all:safe`. It includes eligible missing
+transcripts with saved failures and still skips valid TXT and ignored videos.
+The base command also accepts `--retry-failed`.
 
 At completion the command prints a deterministic handoff containing new TXT
 paths, deferred records, failures from the run, and still-pending ready records.

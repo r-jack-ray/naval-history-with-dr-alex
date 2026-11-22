@@ -40,7 +40,7 @@ test("reads unique transcript batch episodes from the channel master list", asyn
   }
 });
 
-test("safe transcript command keeps cautious pacing, preserves failed-record skips, and leaves retry explicit", async () => {
+test("both safe transcript commands use cautious pacing and only all:safe retries saved failures by default", async () => {
   const [packageJsonText, cliHelpSource] = await Promise.all([
     readFile(new URL("../../package.json", import.meta.url), "utf8"),
     readFile(new URL("../../src/scripts/fetch-transcript-batch.ts", import.meta.url), "utf8"),
@@ -52,8 +52,11 @@ test("safe transcript command keeps cautious pacing, preserves failed-record ski
       "tsx src/scripts/fetch-transcript-batch.ts --request-delay-ms 60000",
   );
   assert.doesNotMatch(packageJson.scripts["alternate:fetch:transcripts:safe"] ?? "", /--retry-failed/u);
-  assert.match(cliHelpSource, /--retry-failed\s+Explicitly retry[^\n]+never implied by the safe command/u);
-  assert.doesNotMatch(cliHelpSource, /included by the safe command/u);
+  assert.equal(
+      packageJson.scripts["alternate:fetch:transcripts:all:safe"],
+      "tsx src/scripts/fetch-transcript-batch.ts --request-delay-ms 60000 --retry-failed",
+  );
+  assert.match(cliHelpSource, /--retry-failed\s+Retry[^\n]+Enabled by all:safe/u);
   assert.equal(packageJson.scripts["alternate:fetch:transcripts:retry"], undefined);
   assert.equal(packageJson.scripts["alternate:fetch:transcripts:retry:safe"], undefined);
 });
@@ -181,7 +184,7 @@ test("batch can fetch without a metadata lookup when explicitly requested", asyn
   }
 });
 
-test("batch fully excludes ignored videos and clears their stale failures", async () => {
+test("retry batch fully excludes ignored videos and clears their stale failures", async () => {
   const dir = await mkdtemp(join(tmpdir(), "naval-transcript-batch-"));
   const input = join(dir, "episodes.json");
   const outputRoot = join(dir, "transcripts");
@@ -210,6 +213,7 @@ test("batch fully excludes ignored videos and clears their stale failures", asyn
       outputRoot,
       statusOutput,
       requestDelayMs: 5,
+      retryFailed: true,
       ignoredVideoIds: new Set(["ts331iLYWlc"]),
       fetchTranscript: async (options) => {
         calls.push(options.videoId);

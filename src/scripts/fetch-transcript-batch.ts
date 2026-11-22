@@ -151,6 +151,7 @@ function parseArgs(args: string[]): CliOptions {
 function printHelp(): void {
   console.log(`Usage:
   npm run alternate:fetch:transcripts:safe -- [options]
+  npm run alternate:fetch:transcripts:all:safe -- [options]
   npm run alternate:fetch:transcripts -- [options]
 
 Options:
@@ -161,8 +162,8 @@ Options:
   --no-metadata-lookup    Bypass local metadata readiness and naming lookup.
   --language <code>       English only. Defaults to en; other languages are rejected.
   --limit <count>         Maximum number of new transcript fetch attempts.
-  --request-delay-ms <ms> Delay between requests; base default 5000, safe command sets 60000.
-  --retry-failed          Explicitly retry videos in the status failure file; never implied by the safe command.
+  --request-delay-ms <ms> Delay between requests. Defaults to 5000, or 60000 for both safe commands.
+  --retry-failed          Retry eligible missing transcripts with saved failures. Enabled by all:safe.
   --force                 Refetch even when the transcript is already stored.
   --dry-run               Write status for pending work without calling YouTube.
   --quiet                 Suppress progress logs.
