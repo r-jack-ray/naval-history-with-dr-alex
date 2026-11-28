@@ -13,7 +13,7 @@ Use durable project files such as `README.md`, `AGENTS.md`, or another stable do
 Use timestamp-first names so notes sort chronologically in file browsers while remaining searchable by task name:
 
 ```text
-yyyy-MM-dd_THH-mm-ss<UTC-offset>_<summary-name>.md
+yyyy-MM-dd_THH-mm-ss_<summary-name>.md
 ```
 
 Rules:
@@ -26,11 +26,11 @@ Rules:
 Example:
 
 ```text
-2026-06-14_T05-29-19-0500_episode-14-summary.md
+2026-06-14_T05-29-19_episode-14-summary.md
 ```
 
 Also include the full ISO 8601 timestamp in the file header, using colons in the time and UTC offset:
 
 ```text
-Timestamp: 2026-06-14T05:29:19-05:00
+Timestamp: 2026-06-14T05:29:19
 ```
