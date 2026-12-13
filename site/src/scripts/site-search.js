@@ -31,7 +31,8 @@
   const pagefindRanking = {
     termSimilarity: 1,
     metaWeights: {
-      title: 10,
+      title: 2,
+      summary: 2.8,
     },
   };
   let pagefindPromise;
@@ -458,7 +459,7 @@
     const topicResolution = rankingModule.resolveExactTopic(query, topicCandidates);
     let filteredResults = [];
     const normalizedCanonicalTitle = rankingModule.normalizeSearchText(topicResolution.canonicalTitle);
-    const leadingHasExactSubject = [...candidatesById.values()].some((candidate) => (
+    const leadingSubjectCandidates = [...candidatesById.values()].filter((candidate) => (
       Number.isFinite(candidate.generalRank) && (
         rankingModule.containsExactTokenPhrase(candidate.title, query) ||
         candidate.topics.some((topic) => (
@@ -466,7 +467,11 @@
         ))
       )
     ));
-    if (topicResolution.kind === "unique-title" && !leadingHasExactSubject) {
+    // An exact topic can lead while its video guides or time notes are buried.
+    const hasLeadingVideoAndSegment = ["video", "segment"].every((type) => (
+      leadingSubjectCandidates.some((candidate) => candidate.type === type)
+    ));
+    if (topicResolution.kind === "unique-title" && !hasLeadingVideoAndSegment) {
       const [videoResponse, segmentResponse] = await Promise.all([
         pagefind.search(query, {
           filters: {
