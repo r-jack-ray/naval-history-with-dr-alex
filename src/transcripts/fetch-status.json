@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-11T23:26:53.018Z",
+  "updatedAt": "2026-12-13T01:28:12.155Z",
   "inputPath": "src/channel/episodes.json",
   "outputRoot": "src/transcripts",
-  "requestDelayMs": 5000,
-  "retryFailed": false,
+  "requestDelayMs": 60000,
+  "retryFailed": true,
   "force": false,
   "pendingHandoffTxtPaths": [],
   "blockedVerticalStreamIds": [],
   "stats": {
-    "inputVideoCount": 2297,
-    "skippedStoredCount": 2265,
+    "inputVideoCount": 2298,
+    "skippedStoredCount": 2270,
     "skippedDeferredCount": 13,
     "skippedShortDurationCount": 0,
     "skippedVerticalStreamCount": 0,
@@ -21,17 +21,17 @@
       "metadata_missing": 0,
       "invalid_metadata": 0
     },
-    "skippedPreviousFailureCount": 15,
-    "attemptedCount": 4,
-    "fetchedCount": 4,
-    "failedCount": 0,
-    "pendingCount": 15,
+    "skippedPreviousFailureCount": 0,
+    "attemptedCount": 15,
+    "fetchedCount": 0,
+    "failedCount": 15,
+    "pendingCount": 0,
     "totalFailureCount": 15
   },
   "failures": [
     {
       "videoId": "_xGSIeZku8I",
-      "attemptedAt": "2026-11-24T22:15:55.976Z",
+      "attemptedAt": "2026-12-13T01:28:09.869Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: _xGSIeZku8I.",
       "title": "Patreon 8 - “The Treaty of London 1930” by Daniel Freedman",
@@ -39,7 +39,7 @@
     },
     {
       "videoId": "048g_xMLsqo",
-      "attemptedAt": "2026-11-24T21:51:55.782Z",
+      "attemptedAt": "2026-12-13T01:04:09.753Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: 048g_xMLsqo.",
       "title": "Bruships 57: Some Cool Books and Naval History Chat",
@@ -47,7 +47,7 @@
     },
     {
       "videoId": "2FM59LjWsyI",
-      "attemptedAt": "2026-11-24T22:12:55.893Z",
+      "attemptedAt": "2026-12-13T01:25:09.827Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: 2FM59LjWsyI.",
       "title": "Arethusa Class Cruisers",
@@ -55,7 +55,7 @@
     },
     {
       "videoId": "8vkrEqP1xUM",
-      "attemptedAt": "2026-11-24T21:33:55.559Z",
+      "attemptedAt": "2026-12-13T00:46:09.901Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: 8vkrEqP1xUM.",
       "title": "Bruships 230: Naval History Questions Answered Live...2nd Start",
@@ -63,7 +63,7 @@
     },
     {
       "videoId": "cP_PpcABQFQ",
-      "attemptedAt": "2026-11-24T21:54:56.039Z",
+      "attemptedAt": "2026-12-13T01:07:09.715Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: cP_PpcABQFQ.",
       "title": "Patreon 35: The Naval Career of Jackie Fisher - First Sea Lord Extraordinaire",
@@ -71,7 +71,7 @@
     },
     {
       "videoId": "dcjjHarz1Ew",
-      "attemptedAt": "2026-11-24T21:42:55.622Z",
+      "attemptedAt": "2026-12-13T00:55:09.765Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: dcjjHarz1Ew.",
       "title": "Amagi Class Battlecruiser: No Sound, but still a Question",
@@ -79,7 +79,7 @@
     },
     {
       "videoId": "hVm0HoGdq-g",
-      "attemptedAt": "2026-11-24T22:03:55.833Z",
+      "attemptedAt": "2026-12-13T01:16:09.980Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: hVm0HoGdq-g.",
       "title": "Bruships 39: Books Off the Shelf...",
@@ -87,7 +87,7 @@
     },
     {
       "videoId": "IZui0sFSIdE",
-      "attemptedAt": "2026-11-24T21:45:55.692Z",
+      "attemptedAt": "2026-12-13T00:58:09.908Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: IZui0sFSIdE.",
       "title": "Blonde Class: Scout Cruisers of the Royal Navy (Long Patrol)",
@@ -95,7 +95,7 @@
     },
     {
       "videoId": "nvCV5fqNkCE",
-      "attemptedAt": "2026-11-24T21:36:55.555Z",
+      "attemptedAt": "2026-12-13T00:49:09.663Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: nvCV5fqNkCE.",
       "title": "Patreon 84: The underpaid and underappreciated Merchant Marine of WWII",
@@ -103,7 +103,7 @@
     },
     {
       "videoId": "oD6sV0zuWcU",
-      "attemptedAt": "2026-11-24T22:00:55.827Z",
+      "attemptedAt": "2026-12-13T01:13:09.792Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: oD6sV0zuWcU.",
       "title": "Bruships 53: The Big Gun Era.... bad sound...",
@@ -111,7 +111,7 @@
     },
     {
       "videoId": "PLcyjZ29LHA",
-      "attemptedAt": "2026-11-24T21:48:55.670Z",
+      "attemptedAt": "2026-12-13T01:01:09.832Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: PLcyjZ29LHA.",
       "title": "'The Imperial High Seas Fleet: Tarkin replaces Tirpitz & Thrawn replaces Scheer at Jutland...’",
@@ -119,7 +119,7 @@
     },
     {
       "videoId": "QJDfypv9XxY",
-      "attemptedAt": "2026-11-24T22:06:55.852Z",
+      "attemptedAt": "2026-12-13T01:19:09.903Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: QJDfypv9XxY.",
       "title": "Town Class Part 5 of 7: Southamptons",
@@ -127,7 +127,7 @@
     },
     {
       "videoId": "s37gUDr_Z9w",
-      "attemptedAt": "2026-11-24T21:39:58.064Z",
+      "attemptedAt": "2026-12-13T00:52:09.665Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: s37gUDr_Z9w.",
       "title": "Building an R Class to fight a convoy battle vs the Scharnhorsts",
@@ -135,7 +135,7 @@
     },
     {
       "videoId": "usSZIzRtuas",
-      "attemptedAt": "2026-11-24T21:57:55.999Z",
+      "attemptedAt": "2026-12-13T01:10:09.817Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: usSZIzRtuas.",
       "title": "No Sound??? Battle of the Atlantic: Escort Procurement - Comment Response",
@@ -143,7 +143,7 @@
     },
     {
       "videoId": "xsE4uYFn1m0",
-      "attemptedAt": "2026-11-24T22:09:55.862Z",
+      "attemptedAt": "2026-12-13T01:22:09.836Z",
       "classification": "no_caption_tracks",
       "error": "No caption tracks found for video: xsE4uYFn1m0.",
       "title": "Town Class Part 5 of 7: Southamptons (inadvertent silent movie style...6&7 are ok)",
