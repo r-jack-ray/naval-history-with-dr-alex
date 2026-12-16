@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "channelUrl": "https://www.youtube.com/@DrAlexClarke",
   "channelId": "UCE2x09tU0GwAGiSbFPEhIwQ",
-  "fetchedAt": "2026-12-14T07:37:42.159Z",
+  "fetchedAt": "2026-12-15T09:13:33.543Z",
   "requestDelayMs": 1000,
   "inventory": {
     "completeness": "unknown",
@@ -10,7 +10,7 @@
       "videos": {
         "url": "https://www.youtube.com/@DrAlexClarke/videos",
         "pagesFetched": 53,
-        "rawCount": 2605
+        "rawCount": 2606
       },
       "streams": {
         "url": "https://www.youtube.com/@DrAlexClarke/streams",
@@ -27,11 +27,30 @@
   },
   "episodes": [
     {
+      "videoId": "l6bPLELyYjo",
+      "fileStem": "2026-12-15_T07-00-28_how-many-warships-does-the-royal-navy-actually-need_l6bPLELyYjo",
+      "videoKind": "upload",
+      "transcript": {
+        "status": "not_checked"
+      },
+      "title": "How Many Warships Does the Royal Navy ACTUALLY Need?",
+      "slug": "how-many-warships-does-the-royal-navy-actually-need",
+      "durationSeconds": 543,
+      "publishedText": "2026-12-15",
+      "publishedAt": "2026-12-15T07:00:28Z",
+      "videoDateAt": "2026-12-15T07:00:28Z",
+      "videoDateKind": "published"
+    },
+    {
       "videoId": "fspxVlDCF2M",
       "fileStem": "2026-12-14_T07-30-15_why-did-the-us-navy-cancel-the-zumwalt-class-destroyer_fspxVlDCF2M",
       "videoKind": "upload",
       "transcript": {
-        "status": "not_checked"
+        "status": "stored",
+        "txtPath": "src/transcripts/txt/2026-12-14_T07-30-15_why-did-the-us-navy-cancel-the-zumwalt-class-destroyer_fspxVlDCF2M.txt",
+        "segmentCount": 112,
+        "selectedLanguage": "en",
+        "fetchedAt": "2026-12-14T07:39:40.347Z"
       },
       "title": "Why Did the US Navy Cancel the Zumwalt-Class Destroyer?",
       "slug": "why-did-the-us-navy-cancel-the-zumwalt-class-destroyer",
@@ -46,7 +65,11 @@
       "fileStem": "2026-12-13_T19-37-01_bruships-269-alternate-history-and-naval-history-questions-answered-live_Zj6Qx3MlbWM",
       "videoKind": "stream",
       "transcript": {
-        "status": "not_checked"
+        "status": "stored",
+        "txtPath": "src/transcripts/txt/2026-12-13_T19-37-01_bruships-269-alternate-history-and-naval-history-questions-answered-live_Zj6Qx3MlbWM.txt",
+        "segmentCount": 6075,
+        "selectedLanguage": "en",
+        "fetchedAt": "2026-12-14T07:39:55.573Z"
       },
       "title": "Bruships 269: Alternate History & Naval History Questions Answered Live...",
       "slug": "bruships-269-alternate-history-and-naval-history-questions-answered-live",
@@ -9341,7 +9364,7 @@
       },
       "title": "Bruships 210: Naval History Questions Answered Live...",
       "slug": "bruships-210-naval-history-questions-answered-live",
-      "durationSeconds": 23486,
+      "durationSeconds": 23487,
       "publishedText": "2025-09-08",
       "publishedAt": "2025-09-08T01:24:52Z",
       "scheduledStartAt": "2025-09-07T18:30:00Z",
