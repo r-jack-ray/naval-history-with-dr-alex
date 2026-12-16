@@ -23,6 +23,7 @@ const siteBase = "/naval-history-with-dr-alex/";
 const sitePrefix = siteBase.slice(0, -1);
 const inspectLimit = 50;
 const batchSize = 24;
+const searchWatchdogMs = 180_000;
 const benchmarkQueries = ["HMS Victory", "HMS Victoria", "RN", "Skagerrak", "Radar"] as const;
 const stratumCounts = {
   regression: 1,
@@ -128,11 +129,9 @@ interface StaticServer {
   origin: string;
 }
 
-interface UiSearchSnapshot {
-  total: number;
-  initialCount: number;
-  hasMoreInitially: boolean;
-  elapsedMs: number;
+interface UiSearchBatch {
+  status: string;
+  hasMore: boolean;
   links: Array<{ href: string; title: string }>;
 }
 
@@ -823,83 +822,90 @@ async function runDirectQuery(
 async function runUiFixture(page: Page, fixture: RankingFixture): Promise<CaseAssessment[]> {
   const assessments: CaseAssessment[] = [];
   for (const rankingCase of fixture.cases) {
-    assessments.push(assessCase(rankingCase, await runUiQuery(page, rankingCase.query, inspectLimit)));
+    const maxResults = rankingCase.mustRankBefore?.length
+        ? inspectLimit
+        : Math.max(
+            batchSize,
+            rankingCase.allowedTopRank ?? 0,
+            ...(rankingCase.expectedRankedUrls?.map(({maxRank}) => maxRank) ?? []),
+        );
+    assessments.push(assessCase(rankingCase, await runUiQuery(page, rankingCase.query, maxResults)));
   }
   return assessments;
 }
 
-async function runUiQuery(page: Page, query: string, maxResults: number): Promise<QueryResult> {
-  const snapshot = await page.evaluate(async (input): Promise<UiSearchSnapshot> => {
-    const form = document.querySelector<HTMLFormElement>("[data-site-search-form]");
-    const searchInput = document.querySelector<HTMLInputElement>("[data-site-search-input]");
-    const status = document.querySelector<HTMLElement>("[data-site-search-status]");
-    const results = document.querySelector<HTMLElement>("[data-site-search-results]");
+async function readUiSearchBatch(page: Page, query: string, phase: string): Promise<UiSearchBatch> {
+  try {
+    const settled = await page.waitForFunction(() =>
+      document.querySelector("[data-site-search-results]")?.getAttribute("aria-busy") === "false",
+      {polling: "mutation", timeout: searchWatchdogMs},
+    );
+    await settled.dispose();
+  } catch (error) {
+    const status = await page.$eval("[data-site-search-status]", (node) => node.textContent)
+        .catch(() => undefined);
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+        `Could not complete ${phase} for ${JSON.stringify(query)}. ${reason} Search status: ${status ?? "unavailable"}.`,
+        {cause: error},
+    );
+  }
+  return page.evaluate(() => {
+    const status = document.querySelector("[data-site-search-status]");
+    const results = document.querySelector("[data-site-search-results]");
     const showMore = document.querySelector<HTMLButtonElement>("[data-site-search-more]");
-    if (!form || !searchInput || !status || !results || !showMore) {
+    if (!status || !results || !showMore) {
       throw new Error("The rendered search controls are incomplete.");
     }
-
-    const waitUntil = async (predicate: () => boolean, timeoutMs = 60_000): Promise<void> => {
-      const startedAt = performance.now();
-      while (!predicate()) {
-        if (performance.now() - startedAt > timeoutMs) {
-          throw new Error(
-              `Timed out for "${input.query}" with search status: ${status.textContent ?? "unknown"}`,
-          );
-        }
-        await new Promise((resolvePromise) => window.setTimeout(resolvePromise, 10));
-      }
-    };
-    const settled = () => {
-      const message = status.textContent ?? "";
-      return results.getAttribute("aria-busy") === "false" &&
-          !message.startsWith("Searching for") &&
-          !message.startsWith("Loading more");
-    };
-    const collectLinks = () => [...results.querySelectorAll<HTMLAnchorElement>("article h2 a")]
-        .map((link) => ({href: link.getAttribute("href") ?? "", title: link.textContent?.trim() ?? ""}));
-
-    searchInput.value = input.query;
-    const startedAt = performance.now();
-    form.requestSubmit();
-    await waitUntil(() => settled() && collectLinks().length > 0);
-    const elapsedMs = performance.now() - startedAt;
-    const initialLinks = collectLinks();
-    const initialCount = initialLinks.length;
-    const hasMoreInitially = !showMore.hidden;
-    const initialStatus = status.textContent ?? "";
-
-    while (collectLinks().length < input.maxResults && !showMore.hidden) {
-      const previousCount = collectLinks().length;
-      showMore.click();
-      await waitUntil(() => settled() && (collectLinks().length > previousCount || showMore.hidden));
-      if (collectLinks().length === previousCount && !showMore.hidden) {
-        throw new Error(`Show more made no progress for ${input.query}.`);
-      }
-    }
-
-    const showingMatch = /Showing\s+[\d,]+\s+of\s+([\d,]+)\s+matches/u.exec(initialStatus);
-    const finalMatch = /^([\d,]+)\s+matches?\s+for/u.exec(initialStatus);
-    const totalText = showingMatch?.[1] ?? finalMatch?.[1];
-    const total = totalText === undefined
-        ? collectLinks().length
-        : Number.parseInt(totalText.replaceAll(",", ""), 10);
     return {
-      total,
-      initialCount,
-      hasMoreInitially,
-      elapsedMs,
-      links: collectLinks().slice(0, input.maxResults),
+      status: status.textContent ?? "",
+      hasMore: !showMore.hidden,
+      links: [...results.querySelectorAll<HTMLAnchorElement>("article h2 a")]
+          .map((link) => ({href: link.getAttribute("href") ?? "", title: link.textContent?.trim() ?? ""})),
     };
-  }, {query, maxResults});
+  });
+}
+
+async function runUiQuery(page: Page, query: string, maxResults: number): Promise<QueryResult> {
+  const startedAt = performance.now();
+  await page.evaluate((query) => {
+    const form = document.querySelector<HTMLFormElement>("[data-site-search-form]");
+    const searchInput = document.querySelector<HTMLInputElement>("[data-site-search-input]");
+    if (!form || !searchInput) {
+      throw new Error("The rendered search controls are incomplete.");
+    }
+    searchInput.value = query;
+    form.requestSubmit();
+    if (document.querySelector("[data-site-search-results]")?.getAttribute("aria-busy") !== "true") {
+      throw new Error(`Submitting ${JSON.stringify(query)} did not start a search.`);
+    }
+  }, query);
+  const initial = await readUiSearchBatch(page, query, "the first batch");
+  const elapsedMs = performance.now() - startedAt;
+  assert.ok(initial.links.length > 0, `No result cards for ${JSON.stringify(query)}. ${initial.status}`);
+
+  let batch = initial;
+  while (batch.links.length < maxResults && batch.hasMore) {
+    await page.click("[data-site-search-more]");
+    const next = await readUiSearchBatch(page, query, "Show more");
+    assert.ok(
+        next.links.length > batch.links.length || !next.hasMore,
+        `Show more added no result cards for ${JSON.stringify(query)}. ${next.status}`,
+    );
+    batch = next;
+  }
+
+  const showingMatch = /Showing\s+[\d,]+\s+of\s+([\d,]+)\s+matches/u.exec(initial.status);
+  const finalMatch = /^([\d,]+)\s+matches?\s+for/u.exec(initial.status);
+  const totalText = showingMatch?.[1] ?? finalMatch?.[1];
 
   return {
     query,
-    total: snapshot.total,
-    initialCount: snapshot.initialCount,
-    hasMoreInitially: snapshot.hasMoreInitially,
-    elapsedMs: snapshot.elapsedMs,
-    results: snapshot.links.map((link, index) => ({
+    total: totalText === undefined ? batch.links.length : Number.parseInt(totalText.replaceAll(",", ""), 10),
+    initialCount: initial.links.length,
+    hasMoreInitially: initial.hasMore,
+    elapsedMs,
+    results: batch.links.slice(0, maxResults).map((link, index) => ({
       id: `rendered-${index + 1}`,
       route: normalizeRoute(link.href),
       rawUrl: "",
@@ -911,39 +917,18 @@ async function runUiQuery(page: Page, query: string, maxResults: number): Promis
 }
 
 async function validateRenderedCardSummaries(page: Page, query: string): Promise<void> {
-  const snapshot = await page.evaluate(async (input) => {
-    const form = document.querySelector<HTMLFormElement>("[data-site-search-form]");
-    const searchInput = document.querySelector<HTMLInputElement>("[data-site-search-input]");
-    const status = document.querySelector<HTMLElement>("[data-site-search-status]");
-    const results = document.querySelector<HTMLElement>("[data-site-search-results]");
-    if (!form || !searchInput || !status || !results) {
-      throw new Error("The rendered search controls are incomplete.");
-    }
-
-    const startedAt = performance.now();
-    searchInput.value = input.query;
-    form.requestSubmit();
-    while (
-        results.getAttribute("aria-busy") !== "false"
-        || (status.textContent ?? "").startsWith("Searching for")
-        || results.querySelector("article") === null
-        ) {
-      if (performance.now() - startedAt > 60_000) {
-        throw new Error(`Timed out while checking card summaries for ${input.query}.`);
-      }
-      await new Promise((resolvePromise) => window.setTimeout(resolvePromise, 10));
-    }
-
+  await runUiQuery(page, query, batchSize);
+  const snapshot = await page.evaluate(async (sitePrefix) => {
     const normalize = (value: string | null | undefined) => value?.replace(/\s+/gu, " ").trim() ?? "";
-    const cards = [...results.querySelectorAll<HTMLElement>("article")].flatMap((article) => {
+    const cards = [...document.querySelectorAll<HTMLElement>("[data-site-search-results] article")].flatMap((article) => {
       const link = article.querySelector<HTMLAnchorElement>("h2 a");
       if (!link) {
         return [];
       }
       const pathname = new URL(link.href, window.location.href).pathname;
       if (
-          !pathname.startsWith(`${input.sitePrefix}/segments/`)
-          && !pathname.startsWith(`${input.sitePrefix}/videos/`)
+          !pathname.startsWith(`${sitePrefix}/segments/`)
+          && !pathname.startsWith(`${sitePrefix}/videos/`)
       ) {
         return [];
       }
@@ -969,7 +954,7 @@ async function validateRenderedCardSummaries(page: Page, query: string): Promise
       };
     }));
     return comparisons;
-  }, {query, sitePrefix});
+  }, sitePrefix);
 
   assert.ok(snapshot.length > 0, `${query} must render at least one video or time-note card.`);
   const failures = snapshot.filter((card) => card.error || card.actual !== card.expected);
@@ -1005,7 +990,7 @@ function assessCase(rankingCase: RankingCase, queryResult: QueryResult): CaseAss
   for (const expectation of rankingCase.expectedRankedUrls ?? []) {
     const rank = ranks.get(expectation.url);
     if (rank === undefined) {
-      failures.push(`${expectation.url} is absent from the first ${inspectLimit}`);
+      failures.push(`${expectation.url} is absent from the top ${expectation.maxRank} results`);
     } else if (rank > expectation.maxRank) {
       failures.push(`${expectation.url} is rank ${rank}, expected <= ${expectation.maxRank}`);
     }

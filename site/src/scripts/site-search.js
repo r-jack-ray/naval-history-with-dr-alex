@@ -22,6 +22,8 @@
   const generalRankingWindowSize = 4;
   const filteredVideoWindowSize = 4;
   const filteredSegmentWindowSize = 20;
+  // Limit the extra fragments loaded to find topic matches within each result type.
+  const filteredScanLimit = batchSize * 2;
   const topicPromotionCap = 8;
   const resultDataCacheLimit = 256;
   const promotionCacheLimit = 32;
@@ -36,6 +38,7 @@
     },
   };
   let pagefindPromise;
+  let filteredPagefindPromise;
   let searchRankingPromise;
   let topicLookupPromise;
   let topicSummaries = {};
@@ -156,50 +159,34 @@
       ? "The Pagefind search index is not available in Astro development. Run the production site build, then preview or serve site/dist to test search."
       : "Search could not load right now. Check your connection, then edit the query or submit it again to retry.";
 
-  const loadPagefind = () => {
-    if (pagefindPromise) {
-      return pagefindPromise;
-    }
-
+  const createPagefind = async (allowDefaultInstance) => {
     if (!pagefindUrl || !pagefindBase || !siteBase) {
-      return Promise.reject(new Error("The Pagefind paths are not configured."));
+      throw new Error("The Pagefind paths are not configured.");
     }
 
-    pagefindPromise = import(pagefindUrl)
-      .then(async (pagefindModule) => {
-        if (typeof pagefindModule.search !== "function") {
-          throw new Error("The Pagefind search API is unavailable.");
-        }
-
-        if (typeof pagefindModule.createInstance === "function") {
-          const instance = pagefindModule.createInstance({
-            basePath: pagefindBase,
-            baseUrl: siteBase,
-          });
-          if (typeof instance.options === "function") {
-            await instance.options({ baseUrl: siteBase, ranking: pagefindRanking });
-          }
-          if (typeof instance.init === "function") {
-            await instance.init();
-          }
-          return instance;
-        }
-
-        if (typeof pagefindModule.options === "function") {
-          await pagefindModule.options({ baseUrl: siteBase, ranking: pagefindRanking });
-        }
-        if (typeof pagefindModule.init === "function") {
-          await pagefindModule.init();
-        }
-        return pagefindModule;
-      })
-      .catch((error) => {
-        pagefindPromise = undefined;
-        throw error;
-      });
-
-    return pagefindPromise;
+    const pagefindModule = await import(pagefindUrl);
+    const instance = typeof pagefindModule.createInstance === "function"
+      ? pagefindModule.createInstance({ basePath: pagefindBase, baseUrl: siteBase })
+      : allowDefaultInstance ? pagefindModule : null;
+    if (!instance) {
+      return null;
+    }
+    if (typeof instance.search !== "function") {
+      throw new Error("The Pagefind search API is unavailable.");
+    }
+    await instance.options?.({ baseUrl: siteBase, ranking: pagefindRanking });
+    await instance.init?.();
+    return instance;
   };
+
+  const loadPagefind = () => pagefindPromise ??= createPagefind(true).catch((error) => {
+    pagefindPromise = undefined;
+    throw error;
+  });
+
+  // Pagefind 1.6 recounts filters that an instance loaded on earlier searches.
+  // Keep type filtering separate and check topic membership on the result data.
+  const loadFilteredPagefind = () => filteredPagefindPromise ??= createPagefind(false);
 
   const preloadSearch = (query, searchId) => {
     void loadPagefind()
@@ -269,11 +256,11 @@
   };
 
   const resetPagefind = () => {
-    const activePagefind = pagefindPromise;
-    pagefindPromise = undefined;
-    if (activePagefind) {
-      activePagefind.then((pagefind) => pagefind.destroy?.()).catch(() => undefined);
+    for (const instance of [pagefindPromise, filteredPagefindPromise]) {
+      instance?.then((pagefind) => pagefind?.destroy?.()).catch(() => undefined);
     }
+    pagefindPromise = undefined;
+    filteredPagefindPromise = undefined;
     resultDataCache = new Map();
     promotionCache = new Map();
     searchResultCache = new Map();
@@ -401,7 +388,7 @@
     });
   };
 
-  const rerankSearchResults = async (pagefind, query, generalResults, searchId) => {
+  const rerankSearchResults = async (query, generalResults, searchId) => {
     const rankingModule = await loadSearchRanking();
     const lookupKey = rankingModule.normalizeSearchText(query);
     const cachedPromotions = promotionCache.get(lookupKey);
@@ -472,45 +459,48 @@
       leadingSubjectCandidates.some((candidate) => candidate.type === type)
     ));
     if (topicResolution.kind === "unique-title" && !hasLeadingVideoAndSegment) {
-      const [videoResponse, segmentResponse] = await Promise.all([
-        pagefind.search(query, {
-          filters: {
-            type: { any: ["video"] },
-            topic: topicResolution.canonicalTitle,
-          },
-        }),
-        pagefind.search(query, {
-          filters: {
-            type: { any: ["segment"] },
-            topic: topicResolution.canonicalTitle,
-          },
-        }),
-      ]);
-      if (!currentSearchMatches(searchId, query)) {
-        return generalResults;
-      }
-      const videoResults = Array.isArray(videoResponse?.results)
-        ? videoResponse.results.slice(0, filteredVideoWindowSize)
-        : [];
-      const segmentResults = Array.isArray(segmentResponse?.results)
-        ? segmentResponse.results.slice(0, filteredSegmentWindowSize)
-        : [];
-      filteredResults = [...videoResults, ...segmentResults];
-      const [videoData, segmentData] = await Promise.all([
-        Promise.all(videoResults.map((result) => loadResultData(result))),
-        Promise.all(segmentResults.map((result) => loadResultData(result))),
-      ]);
-      for (const [index, result] of videoResults.entries()) {
-        mergeRankingCandidate(
-          candidatesById,
-          rankingCandidate(rankingModule, result, videoData[index], { filteredVideoRank: index + 1 }),
-        );
-      }
-      for (const [index, result] of segmentResults.entries()) {
-        mergeRankingCandidate(
-          candidatesById,
-          rankingCandidate(rankingModule, result, segmentData[index], { filteredSegmentRank: index + 1 }),
-        );
+      const filteredPagefind = await loadFilteredPagefind();
+      if (filteredPagefind && currentSearchMatches(searchId, query)) {
+        const findDetails = async (type, count, rankField) => {
+          const response = await filteredPagefind.search(query, { filters: { type } });
+          const handles = Array.isArray(response?.results)
+            ? response.results.slice(0, filteredScanLimit)
+            : [];
+          const matches = [];
+          for (let offset = 0; offset < handles.length && matches.length < count; offset += count) {
+            if (!currentSearchMatches(searchId, query)) {
+              break;
+            }
+            const batch = handles.slice(offset, offset + count);
+            const data = await Promise.all(batch.map(loadResultData));
+            for (const [index, handle] of batch.entries()) {
+              const candidate = rankingCandidate(rankingModule, handle, data[index], {
+                [rankField]: matches.length + 1,
+              });
+              if (candidate?.topics.some((topic) => (
+                rankingModule.normalizeSearchText(topic) === normalizedCanonicalTitle
+              ))) {
+                matches.push({ handle, candidate });
+                if (matches.length === count) {
+                  break;
+                }
+              }
+            }
+          }
+          return matches;
+        };
+        const [videos, segments] = await Promise.all([
+          findDetails("video", filteredVideoWindowSize, "filteredVideoRank"),
+          findDetails("segment", filteredSegmentWindowSize, "filteredSegmentRank"),
+        ]);
+        if (!currentSearchMatches(searchId, query)) {
+          return generalResults;
+        }
+        const details = [...videos, ...segments];
+        filteredResults = details.map(({ handle }) => handle);
+        for (const { candidate } of details) {
+          mergeRankingCandidate(candidatesById, candidate);
+        }
       }
     }
 
@@ -527,7 +517,7 @@
         .map((candidate) => candidate.id);
     const selectedPromotedIds = [...new Set([...authoritativeTopicIds, ...promotedIds])];
     const handlesById = new Map();
-    for (const result of [...generalResults, ...topicResults, ...filteredResults]) {
+    for (const result of [...generalWindow, ...topicResults, ...filteredResults]) {
       const id = resultHandleId(result);
       if (id && !handlesById.has(id)) {
         handlesById.set(id, result);
@@ -735,7 +725,7 @@
 
         const generalResults = Array.isArray(response?.results) ? response.results : [];
         nextResultTotal = generalResults.length;
-        nextResults = await rerankSearchResults(pagefind, query, generalResults, searchId);
+        nextResults = await rerankSearchResults(query, generalResults, searchId);
         if (!currentSearchMatches(searchId, query)) {
           return;
         }
