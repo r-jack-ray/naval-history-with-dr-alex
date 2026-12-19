@@ -68,6 +68,23 @@ test("topic usage TSV uses spaced headers and counts unique videos across both t
   assert.deepEqual(new Set(report.tsv.trimEnd().split("\n").map((line) => line.split("\t").length)), new Set([11]));
 });
 
+test("missile boat class names take precedence over aircraft designator matches", () => {
+  const report = renderVideoTopicUsageReport({
+    topics: [
+      {slug: "saar-4-5-class-missile-boats", title: "Sa'ar 4.5 Class Missile Boats"},
+      {slug: "f-4-phantom-ii", title: "F-4 Phantom II"},
+    ],
+    videos: [],
+    segments: [],
+  }, []);
+
+  const missileBoats = report.rows.find((row) => row.topic_slug === "saar-4-5-class-missile-boats");
+  assert.equal(missileBoats?.entity_type, "ship_class");
+  assert.equal(missileBoats?.general_subject, "naval_maritime");
+  const aircraft = report.rows.find((row) => row.topic_slug === "f-4-phantom-ii");
+  assert.equal(aircraft?.entity_type, "aircraft_or_aviation_topic");
+});
+
 test("partitioned topic name analysis reproduces the single-threaded report", () => {
   const seed: CuratedArchiveSeed = {
     topics: [
