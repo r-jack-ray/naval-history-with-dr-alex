@@ -1,5 +1,7 @@
 # Full archive expansion plan for beginner guidance
 
+**Resuming P4 or P5 after the 26 December pause?** Use the [rolling plan](2026-12-26_T11-14-03-0600_beginner-rolling-plan.md) and [remaining tasks](2026-12-26_T11-14-03-0600_beginner-rolling-tasks.tsv). They identify the exact topics still open in each segment. P3 is complete.
+
 Start from the [batch index](2026-12-25_T19-38-21-0600_beginner-batch-index.tsv). Choose any batch, work segment or explicit topic subset. **Every selection can be researched, reviewed, applied and verified on its own.** Later batches have no prerequisite role. The [first rollout](../2026-12-25_T19-08-31-0600_beginner-first-rollout.md) already supplies 14 examples and displays all applicable reviewed definitions.
 
 ## Controller instructions
