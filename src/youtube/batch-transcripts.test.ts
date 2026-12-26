@@ -865,8 +865,9 @@ test("formats a deterministic acquisition-to-curation handoff", () => {
     "- pending111 [circuit_breaker] Sooner",
     "- pending999 [limit_reached] Later",
     "Curation next steps:",
-    "- Run one single-agent $naval-transcript-to-site-content task for each new TXT path.",
-    "- Run at least two independent sequential single-agent $naval-site-content-auditor tasks for each resulting shard.",
+    "- Run one $naval-transcript-to-site-content task for each new TXT path.",
+    "- Run at least two independent $naval-site-content-auditor passes in sequence for each resulting shard.",
+    "- Use parallel read-only reviewers within each pass. One coordinator writes, validates, synchronises and logs the result.",
   ].join("\n"));
 });
 

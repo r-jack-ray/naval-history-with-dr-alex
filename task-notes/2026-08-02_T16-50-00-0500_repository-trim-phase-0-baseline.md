@@ -315,7 +315,7 @@ console.log(JSON.stringify(official, null, 2));
 
 The supported validation route remains `npm run check:search-ranking` after either index build. At this revision it failed before opening Pagefind because the fixture query `Queen Elizabeth Class` references missing topic `queen-elizabeth-class`. Phase 0 did not repair that later-phase fixture; the independent probe above preserves a usable ranking baseline while the exact pre-existing failure remains explicit.
 
-## Supported Weekly Workflow I/O
+## Supported Workflow I/O
 
 No live YouTube request was made during Phase 0. The inventory command was exercised only through `--help`; the safe transcript command used `--dry-run --limit 1` and an isolated status path.
 

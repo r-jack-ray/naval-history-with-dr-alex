@@ -13,7 +13,7 @@
       "subject-segments",
       "qa-exchanges"
     ],
-    "guidance": "Every first pass must do as much useful in-file processing as the configured model and effort can support across the full transcript. Inspect for both subject segments and transcript-visible Q&A regardless of source type or title; preserve substantive chapters and notable points, and create a separate qa segment for every substantive prompt and response. Do not stop at an overview, sample a subset, or deliberately reserve supported content for a later stage. Let segment count arise from the transcript; do not target a numeric range or create padding. Record any unresolved chapter ranges, Q&A coverage, audiovisual work, or other limitations plainly in the processing-log result and notes and in the handoff."
+    "guidance": "Review the full transcript for eligible subject matter and Q&A in every format. Apply the time note eligibility rules in AGENTS.md. Treat title matches, defaultKind and defaultTopics as suggestions. Use a kind or topic only when supported by eligible transcript evidence. Preserve substantive history, contemporary defence and relevant technical explanations. Give each eligible exchange with an identifiable prompt and response its own qa segment. Do not sample, pad the guide or reserve supported material for a later pass. Record unresolved coverage, audiovisual work and other limitations in the processing-log result and notes and in the handoff."
   },
   "videoLevelTopics": {
     "mode": "curated-summary-subset",
@@ -32,11 +32,11 @@
       "question",
       "answerShort"
     ],
-    "guidance": "Inspect every live stream across its full duration as mixed classroom-style content. Preserve substantive lecture blocks as chapter or notable_point segments and create one timestamped qa segment for every substantive prompt and response. Explicit Q&A title markers make exhaustive Q&A extraction mandatory. Describe any incomplete coverage or audiovisual limitation plainly in the processing-log result and notes and in the handoff."
+    "guidance": "Inspect the entire stream for both lecture material and exchanges. Explicit Q&A title markers require an exhaustive search. Create a timestamped qa segment only for an eligible, identifiable prompt and response. Keep substantive explanations with no clear prompt as chapter or notable_point segments. Use live-q-and-a only when the transcript establishes that an eligible exchange was live. Report incomplete coverage and audiovisual limitations in the processing-log result and notes and in the handoff."
   },
   "topicLifecycle": {
     "mode": "shard-derived-automatic",
-    "contentPass": "Add evidence-backed topic slugs without a tag quota. Read src/derived/topic-normalization-patterns.tsv as authored steady-state policy, resolve new slugs through active creation rules, preserve established slugs unless the active creation policy canonicalizes them, and leave review or ambiguous candidates unchanged for the handoff.",
+    "contentPass": "Add evidence-backed topic slugs without a tag quota. When revising a guide, remove note-level and video-level references supported solely by excluded material. Keep references where eligible evidence remains. Read src/derived/topic-normalization-patterns.tsv as authored steady-state policy, resolve new slugs through active creation rules, preserve established slugs unless the active creation policy canonicalizes them, and leave review or ambiguous candidates unchanged for the handoff.",
     "fictionPolicy": "Use fiction-... for referents that exist only inside fictional works. Counterfactual real history, real proposed or unbuilt designs, possible future systems, and genre or format topics stay outside that namespace. When fiction illustrates a real-world point, include both the fictional referent and ordinary transcript-backed topics for the real doctrine, engineering, logistics, institution, or other lesson.",
     "synchronization": "Each curator and auditor writes and validates the selected canonical shard. After the shard write, run npm run sync:video-topics with sandbox elevation on the first attempt. Append the processing-log row only after synchronization succeeds. Synchronization preserves existing enriched records and adds deterministic blank-description records for newly referenced canonical slugs. Generation only validates completeness and never writes canonical source.",
     "exceptionRule": "Selected-shard transcript and audit work must not manually edit the normalization catalog or topics.json, perform corpus-wide topic rewrites, or infer a canonical slug from a review rule. Resolve a review or ambiguous candidate before shared-output finalization. An elevation denial or synchronization problem blocks the completion row but does not invalidate the completed shard write."
@@ -61,12 +61,12 @@
     {
       "slug": "qa-extraction",
       "title": "Q&A Extraction",
-      "description": "Extract actual audience prompts and answers from Bruships, Patreon, and live review streams without forcing lecture material into Q&A."
+      "description": "Extract eligible Q&A with an identifiable prompt and response from Bruships, Patreon and live review streams. Keep lectures under their own kinds."
     },
     {
       "slug": "exhaustive-live-qa-review",
       "title": "Exhaustive Live Q&A Review",
-      "description": "Repair older or incomplete live-stream shards by reviewing the full transcript, preserving lecture blocks, and extracting every substantive Q&A exchange."
+      "description": "Review the full transcript of older or incomplete live-stream guides. Preserve lectures and extract every eligible exchange with an identifiable prompt and response."
     },
     {
       "slug": "content-exhaustion-review",
@@ -84,7 +84,6 @@
       "matchTitle": "Bruships",
       "defaultKind": "chapter",
       "defaultTopics": [
-        "live-q-and-a",
         "naval-history"
       ],
       "followUpStage": "exhaustive-live-qa-review"

@@ -22,7 +22,7 @@ The ignored zero-byte `task-notes/files-that-need-processing.txt` and other igno
 
 ### Routine (12)
 
-Normal contributor, weekly-owner, integration, or development entrypoints:
+Normal contributor, owner, integration, or development entrypoints:
 
 - `build`, `check:types`, `test`, `check`, `check:ci`
 - `fetch:video-links`, `alternate:fetch:transcripts:safe`
@@ -63,8 +63,8 @@ Read-only reports, validators, diagnostics, explicit custom-Pagefind parity runs
 - `.codex/hooks/site-content-pipeline-lock.mjs` remains the low-level lease and validated-log helper used by package scripts and documented coordinator recovery.
 - Raw and generated site stages remain separate. `generate:site-data`, `site:check:generated`, `site:build:generated`, `site:build:astro`, and `site:build:full` were not collapsed.
 - Official packaged Pagefind remains the portable production default. The workspace binary, its raw stage, its cached build, and its parity check remain explicit supported alternatives.
-- Official YouTube inventory/metadata acquisition remains separate from caption scraping. The bounded batch, safe weekly batch, saved-HTML recovery, and metadata-repair entrypoints remain supported.
-- The safe weekly batch retains 60-second pacing but no longer passes `--retry-failed`; saved unavailable-transcript failures remain skipped unless an operator explicitly requests a lower-level recovery run.
+- Official YouTube inventory/metadata acquisition remains separate from caption scraping. The bounded batch, safe batch, saved-HTML recovery, and metadata-repair entrypoints remain supported.
+- The safe batch retains 60-second pacing but no longer passes `--retry-failed`; saved unavailable-transcript failures remain skipped unless an operator explicitly requests a lower-level recovery run.
 - All mandatory report commands, topic synchronization/audit boundaries, retained batch recovery paths, writer leases, and canonical source files remain supported.
 
 ## Focused Validation

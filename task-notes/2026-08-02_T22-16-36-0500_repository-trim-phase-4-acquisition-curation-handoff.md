@@ -4,24 +4,24 @@ Timestamp: 2026-08-02T22:16:36-05:00
 
 Corrected: 2026-08-02T22:54:15-05:00
 
-Status: Phase 4 is complete, corrected after owner review, and uncommitted for owner review. This checkpoint covers only the weekly acquisition/curation handoff and does not authorize or implement Phase 5 or any later repository-trim phase.
+Status: Phase 4 is complete, corrected after owner review, and uncommitted for owner review. This checkpoint covers only the acquisition/curation handoff and does not authorize or implement Phase 5 or any later repository-trim phase.
 
 ## Implemented Behavior
 
-- Kept `fetch:video-links` as the supported weekly inventory and official-metadata reconciliation command, and kept `fetch:video-metadata` as the independently rerunnable metadata repair command. Caption scraping remains a separate command and failure domain.
+- Kept `fetch:video-links` as the supported inventory and official-metadata reconciliation command, and kept `fetch:video-metadata` as the independently rerunnable metadata repair command. Caption scraping remains a separate command and failure domain.
 - Changed `alternate:fetch:transcripts:safe` to retain its 60-second request delay while supplying `--retry-failed`. A later ordinary safe run now retries every ready record that still lacks valid TXT, including saved failures, without forcing a refetch of valid stored TXT.
 - Retained the lower-level `alternate:fetch:transcripts` command and its `--retry-failed` option for bounded/manual operation. The single-video fetch and saved-HTML inventory/repair commands remain supported and unchanged.
 - Cleared a saved failure when the manifest-owned TXT is already readable, while preserving the existing valid-TXT skip, ignored-video exclusion, 61-second cutoff, metadata readiness/deferred states, shared request pacing, and schema-2 status checkpoint.
 - Added a run-local circuit breaker for `rate_limited_or_blocked` failures. The triggering failure is checkpointed, later stored/deferred records are still classified without a request, and every later ready missing record is left pending for the next safe run.
 - Added a deterministic end-of-run handoff. It sorts and lists newly stored portable TXT paths, deferred records, failures produced by that run, and still-pending records; it then instructs the owner to run one single-agent curator task per listed TXT and at least two independent sequential single-agent auditor tasks per resulting shard.
 - Made the new-TXT handoff restart-safe. Schema-2 status now retains `pendingHandoffTxtPaths` after every successful transcript write. The CLI clears those paths only after the formatted handoff has been flushed to standard output, so interruption before delivery causes the next run to re-emit the paths while successful delivery prevents duplicate handoffs.
-- Updated current CLI help and owner guidance in `README.md`, `AGENTS.md`, and `src/transcripts/README.md` to describe the exact four-stage weekly sequence and its ownership boundaries.
+- Updated current CLI help and owner guidance in `README.md`, `AGENTS.md`, and `src/transcripts/README.md` to describe the exact four-stage sequence and its ownership boundaries.
 
 ## Retired Public Aliases
 
 | Retired name | Supported replacement | Evidence |
 | --- | --- | --- |
-| `alternate:fetch:transcripts:retry` | `alternate:fetch:transcripts:safe` for the weekly recovery path; base command plus `--retry-failed` for an explicit bounded run | The safe command now retries saved failures that remain ready and lack valid TXT. No current caller remains. |
+| `alternate:fetch:transcripts:retry` | `alternate:fetch:transcripts:safe` for the recovery path; base command plus `--retry-failed` for an explicit bounded run | The safe command now retries saved failures that remain ready and lack valid TXT. No current caller remains. |
 | `alternate:fetch:transcripts:retry:safe` | `alternate:fetch:transcripts:safe` | The supported safe command retains the 60-second delay and no longer forces already valid TXT. No current caller remains. |
 
 Completed historical task notes were not rewritten and may still name the retired aliases as historical evidence.

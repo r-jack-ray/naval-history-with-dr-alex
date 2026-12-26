@@ -258,13 +258,13 @@ Remove the command, `src/scripts/audit-transcript-schedules.ts`, `src/pipeline/t
 | `append:site-content-processing-log` | Remove entry | Unused npm alias; keep the underlying hook. |
 | `audit:transcript-schedules` | Conditional keep | No tracked schedules, but external schedule-lane support is still documented. |
 | `audit:video-timestamp-alignment` | Manual keep | Checks source, metadata, manifest, shard, TXT, and generated-state alignment. |
-| `fetch:video-links` | Keep | Actively used supported weekly acquisition entrypoint. |
+| `fetch:video-links` | Keep | Actively used supported acquisition entrypoint. |
 | `fetch:video-metadata` | Repair keep | Independent resumable/forced metadata repair capability. |
 | `alternate:extract:saved-channel-html` | Recovery keep | Current generic offline Videos/Streams parser. |
 | `alternate:extract:live-streams-html` | Merge candidate | Substantial overlap with generic `--tab streams`; parity is not yet proven. |
 | `alternate:merge:video-links` | Recovery keep | Combines Videos and Streams recovery outputs. |
 | `alternate:fetch:transcripts` | Repair keep | Provides explicit limits, retries, force, and dry-run controls. |
-| `alternate:fetch:transcripts:safe` | Keep | Actively used supported weekly preset. |
+| `alternate:fetch:transcripts:safe` | Keep | Actively used supported preset. |
 | `generate:site-data` | Keep | Critical deterministic archive generator used by development, checks, and builds. |
 
 ### Site and Pagefind

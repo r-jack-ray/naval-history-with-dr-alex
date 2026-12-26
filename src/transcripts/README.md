@@ -50,13 +50,13 @@ TXT and updates `manifest.json`, skips records with valid stored TXT, and writes
 resumable status after each attempt. Pass `--force` only when you intentionally
 want to refetch a valid transcript.
 
-Use the cautious batch for the supported weekly run:
+To fetch missing transcripts with cautious request pacing, run
 
 ```powershell
 npm run alternate:fetch:transcripts:safe
 ```
 
-The weekly command reads `src/channel/episodes.json`, skips valid stored
+This command reads `src/channel/episodes.json`, skips valid stored
 transcripts, defers videos whose metadata does not yet prove completion and
 processing, uses one shared 60-second request limiter, and writes schema-2
 `fetch-status.json` after each attempt. It preserves saved failures instead of
@@ -77,13 +77,21 @@ written to standard output. An interrupted run therefore re-emits those paths;
 successful delivery acknowledges and clears them so later runs do not duplicate
 the curation handoff.
 
-For each new TXT in the handoff, run one separate single-agent
+For each new TXT in the handoff, run one separate
 `$naval-transcript-to-site-content` task. Then run at least two independent,
-sequential single-agent `$naval-site-content-auditor` tasks for the resulting
-exact shard. These file-scoped curation stages remain separate from acquisition
-and from one another. Each task finalizes its canonical shard write,
-`npm run sync:video-topics`, and processing-log append before
-the next task begins.
+sequential `$naval-site-content-auditor` tasks for the resulting exact shard.
+Use [parallel reviewers](../../AGENTS.md#parallel-transcript-review) within each
+pass. The coordinator reconciles overlapping ranges and writes the selected
+shard. Keep these tasks separate from acquisition and from one another.
+Finish each task’s checks and follow its [outcome logging rules](../../AGENTS.md)
+before starting the next one. A blocked curator cannot log success. An auditor
+must record the outcome of every selected-shard attempt, including a failure.
+
+For an individual curation or audit request, work on the supplied file and
+report [beginner guidance candidates](../../.agents/beginner-guidance.md#handoff-to-the-coordinator)
+and any broken examples in that task’s response. Use the final guide for
+[separate editorial review](../../.agents/beginner-guidance.md#separate-editorial-review)
+when requested. Acquisition and topic synchronisation do not generate definitions or examples.
 
 Videos in `src/channel/ignored-videos.json` are excluded before batch accounting
 and remain excluded during forced or retry batches. They do not belong in the
@@ -98,7 +106,7 @@ Landscape and square streams remain eligible. Missing or conflicting stream
 dimensions produce a saved failure for review and explicit retry, with no TXT
 or curation handoff. This check also applies with `--no-metadata-lookup`.
 
-The ordinary weekly `npm run fetch:video-links` command reconciles inventory and
+The `npm run fetch:video-links` command reconciles inventory and
 official metadata before caption scraping. Keep `npm run fetch:video-metadata`
 as the independently rerunnable metadata repair command. That metadata step
 retains upcoming livestream air dates and automatically refreshes a

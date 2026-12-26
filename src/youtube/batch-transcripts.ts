@@ -384,8 +384,9 @@ export function formatTranscriptBatchHandoff(handoff: TranscriptBatchHandoff): s
   );
   lines.push(
       "Curation next steps:",
-      "- Run one single-agent $naval-transcript-to-site-content task for each new TXT path.",
-      "- Run at least two independent sequential single-agent $naval-site-content-auditor tasks for each resulting shard.",
+      "- Run one $naval-transcript-to-site-content task for each new TXT path.",
+      "- Run at least two independent $naval-site-content-auditor passes in sequence for each resulting shard.",
+      "- Use parallel read-only reviewers within each pass. One coordinator writes, validates, synchronises and logs the result.",
   );
 
   return lines.join("\n");

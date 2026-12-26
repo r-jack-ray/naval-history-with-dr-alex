@@ -60,7 +60,7 @@ Future implementation must use the conclusions already recorded in this note; it
 9. **Make build and archive generation source-read-only before untracking.** Today `generate:site-data` plans and writes topic-store synchronization before it creates the archive, so a nominal build can modify tracked `src/derived/video-segments/topics.json`. Phase 2 must make `sync:video-topics` the only command that writes the canonical topic registry. `generate:site-data`, `site:dev`, `site:check`, `site:build`, and GitHub Pages must validate registry completeness and fail with an actionable synchronization instruction instead of silently repairing tracked source. This boundary must be complete before Phase 3.
 10. **Preserve user-managed staging and unrelated work.** A later implementation must not stage, unstage, commit, push, or rewrite history unless explicitly requested.
 
-## Confirmed Supported Weekly Workflow
+## Confirmed Supported Workflow
 
 Treat this owner-supplied sequence as the workflow cleanup must preserve:
 
@@ -253,7 +253,7 @@ Owner correction: Node/Bun equivalence and performance proof predated this plan.
 - Historical completed check only: the four then-existing Node/Bun pairs were run against isolated temporary outputs or read-only operations. Do not repeat this runtime comparison in later phases.
 - Record official Pagefind build/index size, page count, representative search rankings, and runtime.
 - When the sibling custom Pagefind binary is available, record the same measurements for the workspace path in an isolated/sequential run. Absence of the sibling binary must not fail the official baseline.
-- Record the exact files read and written by the supported weekly commands without making live network requests during ordinary baseline validation.
+- Record the exact files read and written by the supported commands without making live network requests during ordinary baseline validation.
 - Run and preserve an end-to-end topic-curation canary: generate both topic reports into isolated report paths, validate their headers and representative exact source/action fields, run the read-only normalization audit, and run topic synchronization against an isolated copy. Record counts and hashes so later Bun/cleanup phases can detect semantic loss, not merely command success. Use the reviewed 0-blocker/0-review state as a comparison point, not as a substitute for the fresh baseline.
 - Create or use a clean validation clone under `C:\Workspaces` for fresh-clone gates. Do not use the user's active checkout as proof of missing-generated-output behavior, because it already contains generated files and caches.
 
@@ -372,9 +372,9 @@ Starting baseline: committed Phase 1/2 state at `5915a0a8`. Keep Phase 3 as one 
 - Do not run `npm ci`, a fresh-clone campaign, the complete test suite, Astro, official/custom Pagefind, Node/Bun comparisons, or performance benchmarks in Phase 3.
 - The Phase 3 diff contains only the ignore/index policy, the focused policy implementation/test, current guidance, and its checkpoint. No Phase 4 work is included.
 
-## Phase 4: Preserve and Simplify the Weekly Acquisition/Curation Handoff
+## Phase 4: Preserve and Simplify the Acquisition/Curation Handoff
 
-Status: completed, corrected after review, and committed at `faf770a5` on 2026-08-02. Checkpoint: `task-notes/2026-08-02_T22-16-36-0500_repository-trim-phase-4-acquisition-curation-handoff.md`. The cautious weekly command now retries every eligible missing TXT without forcing valid stored transcripts, opens a circuit breaker on blocking/rate-limit evidence, and prints the deterministic file-scoped curation handoff. Newly stored TXT paths remain checkpointed until successful handoff delivery, so an interrupted run re-emits them. The two explicit retry aliases are retired. Phase 4 did not authorize or include Phase 5 or later work.
+Status: completed, corrected after review, and committed at `faf770a5` on 2026-08-02. Checkpoint: `task-notes/2026-08-02_T22-16-36-0500_repository-trim-phase-4-acquisition-curation-handoff.md`. The cautious command now retries every eligible missing TXT without forcing valid stored transcripts, opens a circuit breaker on blocking/rate-limit evidence, and prints the deterministic file-scoped curation handoff. Newly stored TXT paths remain checkpointed until successful handoff delivery, so an interrupted run re-emits them. The two explicit retry aliases are retired. Phase 4 did not authorize or include Phase 5 or later work.
 
 ### Tasks
 
@@ -474,7 +474,7 @@ Phase 6 must freeze that direction with fixtures for bare, `-class`, plural, sin
 
 ## Phase 7: Consolidate Validation, Commands, and Migration Residue
 
-Status: completed on 2026-08-03. Checkpoint: `task-notes/2026-08-03_T00-42-14-0500_repository-trim-phase-7-command-and-residue-consolidation.md`. Five exact aliases or zero-caller helper surfaces were retired, all 52 remaining package commands were classified, the safe weekly batch no longer retries saved failures implicitly, and focused command/help validation passed without changing a distinct workflow boundary.
+Status: completed on 2026-08-03. Checkpoint: `task-notes/2026-08-03_T00-42-14-0500_repository-trim-phase-7-command-and-residue-consolidation.md`. Five exact aliases or zero-caller helper surfaces were retired, all 52 remaining package commands were classified, the safe batch no longer retries saved failures implicitly, and focused command/help validation passed without changing a distinct workflow boundary.
 
 ### Tasks
 

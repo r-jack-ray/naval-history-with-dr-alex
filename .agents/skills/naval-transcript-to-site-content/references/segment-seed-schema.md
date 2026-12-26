@@ -20,12 +20,13 @@ Do not recreate a monolithic curated-content file. The manifest and shards under
 ```json
 {
   "videoId": "uURe69Wnh-Q",
-  "topics": ["modern-navy", "live-q-and-a"],
+  "topics": [],
   "segments": []
 }
 ```
 
 - `videoId` must exist in `src/channel/episodes.json`.
+- The example shows an intentionally empty guide. Use it only after full review finds no [eligible passage](../../../../AGENTS.md#time-note-eligibility). Keep the selected video’s own ID and complete the normal validation, synchronisation and logging steps.
 - `topics` contains stable lowercase, hyphenated slugs. After writing the selected shard, the curator or auditor runs `C:\Program Files\nodejs\npm.cmd run sync:video-topics` with sandbox elevation on the first attempt and appends its completion row only after synchronization succeeds. `generate:site-data` checks completeness without writing canonical source.
 - Resolve new slugs through active `creation` rules in `src/derived/topic-normalization-patterns.tsv`. Preserve established slugs unless the active creation policy canonicalizes them.
 - Treat `review`, disabled, ambiguous, or inapplicable candidates affecting the selected shard as finalization blockers and identify them in the handoff. Selected-shard work does not edit the normalization catalog, hand-edit `topics.json`, or perform corpus-wide topic rewrites; the deterministic synchronizer is the only registry writer.
@@ -37,10 +38,10 @@ Do not recreate a monolithic curated-content file. The manifest and shards under
 
 ```json
 {
-  "slug": "destroyers",
-  "title": "Destroyers",
-  "summary": "Destroyers, destroyer escorts, large surface combatants, and escort force design.",
-  "aliases": ["destroyer escorts", "surface combatants"]
+  "slug": "anti-submarine-warfare",
+  "title": "Anti-Submarine Warfare",
+  "summary": "",
+  "aliases": ["ASW", "anti-submarine", "Antisubmarine Warfare"]
 }
 ```
 
@@ -53,19 +54,19 @@ Do not recreate a monolithic curated-content file. The manifest and shards under
 ```json
 {
   "slug": "carrier-group-force-structure",
-  "title": "Carrier group force structure sketch",
+  "title": "How ships protect an aircraft carrier",
   "kind": "notable_point",
   "start": "2:59:42",
   "end": "3:00:48",
-  "topics": ["carrier-groups", "naval-aviation"],
-  "summary": "A force-structure answer sketches a carrier group built around carriers, LHDs, air-defense destroyers, ASW frigates, and submarines.",
-  "body": "The answer treats a carrier group as a layered force rather than a single centerpiece. It ties aviation, air defense, anti-submarine escorts, and submarines together into one practical force-structure sketch.",
+  "topics": ["air-defence", "anti-submarine-warfare", "carrier-groups"],
+  "summary": "In this proposed carrier group, destroyers guard against air attack while frigates hunt submarines.",
+  "body": "The carrier provides the aircraft, but other ships help protect it. Destroyers provide air defence. The frigates specialise in anti-submarine warfare (ASW), searching for submarines that could threaten the carrier. The proposed group also includes submarines of its own.",
   "sourcePath": "src/transcripts/txt/example_uURe69Wnh-Q.txt",
   "evidence": [
     {
       "start": "2:59:42",
       "end": "3:00:48",
-      "note": "The transcript lists carrier group components."
+      "note": "Proposed carrier group, escort roles and accompanying submarines."
     }
   ]
 }
@@ -95,13 +96,17 @@ Optional fields:
 - `question`: required when `kind` is `qa`.
 - `answerShort`: required when `kind` is `qa`.
 
-For every first-pass transcript, scan the full duration for substantive transcript-visible Q&A regardless of source type or title. Create one segment per exchange while preserving lecture blocks under their proper segment kinds; do not defer all Q&A to a later audit. `start` points to that question (or the nearest reliable transcript timestamp), `question` is a concise faithful restatement of the prompt, and `answerShort` is a concise faithful summary of Dr. Clarke's answer. Do not combine unrelated audience questions into a generic Q&A overview.
+For every first-pass transcript, scan the full duration for substantive transcript-visible Q&A regardless of source type or title. Create one segment per eligible exchange with an identifiable prompt and response and preserve lecture blocks under their proper segment kinds. A reply alone does not establish what someone asked. Preserve an in-scope explanation as a lecture note when the prompt is unclear. Do not defer Q&A to a later audit. For a genuine `qa` segment, set `start` to the question or nearest reliable transcript timestamp. Keep `question` faithful to the prompt and `answerShort` faithful to the actual respondent’s answer. Identify speakers where needed to distinguish their views. Do not combine unrelated audience questions into a generic Q&A overview.
+
+When [reclassifying an existing note](../../../../AGENTS.md#revising-an-existing-guide) as `chapter` or `notable_point`, keep `slug`, provide `summary` and remove `question` and `answerShort`. Keep only evidence for the retained explanation and align the timestamps before the wording pass.
 
 ## Public Content Intent
 
-- `title` and `summary` should work as a watch point: name the naval-history or general-history subject and preview what the reader will learn by opening the video there. A direct naval connection is not required.
+The example illustrates the format. Use only details and explanations supported by the selected transcript. The [beginner guidance](../../../beginner-guidance.md#within-one-transcript-task) applies to the existing fields. A segment’s `summary` previews a video moment. The registry’s `summary` supplies a shared definition. Neither the “Start here” question and preview nor a glossary belongs in the shard.
+
+- Use `title` and `summary` to identify the historical or defence subject and preview the argument, technical explanation or example at that moment. A naval connection is optional.
 - `body` should add learning value, not workflow status. Explain the historical, technical, strategic, or institutional point in 4-10 compact sentences when evidence supports it.
-- For historically framed games, simulations, and counterfactuals, distinguish scenario rules and events from actual history and retain only material with substantive historical, strategic, institutional, economic, geographic, or logistical learning value.
+- Keep games, simulations and counterfactuals that explain history, contemporary defence or relevant technical principles. Distinguish scenario rules and events from real-world claims. Omit setup, chatter and play-by-play narration without a historical or defence lesson.
 - Use transcript-supported names and alternate wording that improve search for ships, classes, navies, states, empires, peoples, armies, battles, campaigns, leaders, weapons, places, trade routes, policies, doctrine, logistics, acronyms, and time periods.
 - Prefer separate segment records for distinct ideas, examples, Q&A exchanges, or topic shifts so topic pages and search results can point to precise video moments.
 - Do not put creator metrics, internal filenames, processing status, or raw inventory notes in public fields.

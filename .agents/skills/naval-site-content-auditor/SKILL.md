@@ -1,42 +1,53 @@
 ---
 name: naval-site-content-auditor
-description: Audit and strengthen transcript-backed study-guide content about naval history or general history in one selected per-video shard after transcript curation, then complete its shared topic-registry synchronization. Use when asked to add substance to thin segment notes, reduce repetitive speaker attribution and mechanical wording in public fields and evidence notes, align wording with learner intent, validate transcript-backed claims, improve segment density, recover substantive non-naval subjects such as ancient history, land campaigns, aviation, politics, economics, railways, industry, or logistics, cover historically informative strategy-game discussion, or run a high-effort follow-up pass over a manifest-owned file under `src/derived/video-segments/`.
+description: Audit one explicitly selected video shard, including an empty guide, against its full transcript. Independently check history and defence relevance, coverage, Q&A, evidence, wording, attribution and beginner clarity in UK English. Protect introductory links and synchronise topics.
 ---
 
 # Naval Site Content Auditor
 
 Use this skill inside `C:\Workspaces\naval-history-with-dr-alex` after one or more transcripts have already been converted into site-visible content.
 
-Use a high-accuracy single-agent runtime with high or greater reasoning effort. Keep model-version selection in the invoking runtime or automation rather than pinning it in this skill. If the runtime cannot enforce that setting, still follow this workflow with a slow, evidence-first audit stance.
+Use a high-accuracy coordinator with high or greater reasoning effort and parallel read-only reviewers. Keep model-version selection in the invoking runtime or automation rather than pinning it in this skill. If the runtime cannot enforce that setting, still follow this workflow with a slow, evidence-first audit stance.
 
 This audit is repeatable. A prior first, second, third, or later pass is not evidence that the content is exhausted, and a newly available stronger model is a valid reason to run another independent full-transcript comparison. If a pass only rephrases or rearranges existing material without adding transcript-backed substance, stop repeating that specific model-and-effort configuration and record it as saturated. Saturation does not prevent a future pass with a materially stronger model, higher effort, improved method, or new evidence.
 
-Writing the audit outcome to `src/derived/site-content-processing.log` is mandatory for every audit attempt with an explicitly selected canonical shard path. Always append exactly one truthful result row before handing back, including when an issue prevents reading, editing, validation, or synchronization. Failed checks block successful completion; they never cancel the logging requirement. Apply this rule to every early exit below.
+The coordinator alone writes the outcome for this pass. A helper’s range review is part of that pass and never gets its own log row. Writing the audit outcome to `src/derived/site-content-processing.log` is mandatory for every audit attempt with an explicitly selected canonical shard path. Always append exactly one truthful result row before handing back, including when an issue prevents reading, editing, validation, or synchronization. Failed checks block successful completion; they never cancel the logging requirement. Apply this rule to every early exit below.
 
 ## Site Intent
 
-- Write for readers learning naval history, general history, and how armed forces, states, institutions, technology, and logistics work, not for creators, maintainers, or pipeline operators.
-- Treat every segment as a watch point into its source video: preview what the reader will see or hear, identify the historical subject, and state the learning payoff. Explain a subject's naval connection when one matters, but do not require a naval connection.
+- Write for readers learning general and naval history, including land combat, and how armed forces, defence institutions and their technology work.
+- Give readers a specific reason to open the video at the selected time. Name the historical or defence subject and explain the decision, technical principle or example they will encounter. A naval connection is optional.
 - Include substantive general history on its own merits. Ancient, medieval, early-modern, and modern political, diplomatic, economic, social, technological, industrial, aviation, military, transport, and logistical history are in scope whenever the transcript offers useful historical explanation, argument, context, or Q&A.
-- Treat historically framed games, simulations, and counterfactual scenarios as eligible when the discussion teaches something substantive about historical geography, strategy, operations, state capacity, economics, diplomacy, institutions, logistics, or interpretation. Distinguish game rules and scenario state from claims about actual history. Exclude technical setup, personal chatter, bare move-by-move gameplay narration, and other non-historical filler unless it develops a substantive learning point or answered question.
+- Keep games, simulations and counterfactuals that explain history, contemporary defence or relevant technical principles. Distinguish scenario rules and events from real-world claims. Omit setup, chatter and play-by-play narration without a historical or defence lesson.
 - Keep the site highly searchable by using transcript-supported names for ships, classes, navies, states, empires, peoples, armies, aircraft, battles, campaigns, leaders, weapons, railways, ports, places, trade routes, supply systems, policies, doctrine, logistics, acronyms, and alternate wording.
 - Prefer many precise, substantive segments over one sparse video overview when transcript evidence supports more granular coverage.
 - Do not surface YouTube analytics, internal filenames, processing status, or raw inventory details in public pages unless the user asks for an admin/debug view.
 
 ## Start
 
+Follow [parallel transcript review](../../../AGENTS.md#parallel-transcript-review) within this audit. Give fresh reviewers the [time note eligibility rules](../../../AGENTS.md#time-note-eligibility). Ask them to identify eligible material from their captions before consulting the prior notes, then compare every note in their ranges, including boundary cases. The coordinator reconciles overlaps, checks remaining gaps and owns all edits and finalisation. Helpers return findings and stop.
+
 1. Read `AGENTS.md` and `.agents/site-content-auditor.md`.
 2. Require an explicitly named exact per-video shard. If none was supplied, stop without edits; do not sample or select from the shard directory.
-3. Read the selected shard, then read the transcript TXT named by its `sourcePath`. Treat that TXT as the historical source of record and the exact supplied shard as the only owned public-content file.
+3. Match the supplied shard’s filename and root `videoId` to the same `src/transcripts/manifest.json` record. Resolve its `paths.txt` relative to `src/transcripts/`, even for an empty shard. Verify the TXT basename against `fileStem` and check each segment’s `sourcePath` against that TXT. Resolve any mismatch before editing. Compare the complete transcript with the exact supplied shard on every pass.
 4. Treat `src/derived/video-segments/` as the source for public segment wording. Treat the shards under `site/src/data/generated/archive/` as generated output.
 5. Preserve every other shard and all generated outputs. The deterministic topic synchronizer described below is the only permitted shared-source writer.
 6. Read `src/derived/topic-normalization-patterns.tsv` before evaluating the selected shard's topic arrays. Treat the catalog as read-only authored policy.
 7. Read `.agents/skills/humanizer/SKILL.md` completely. Use its embedded-mode rewrite loop in the final segment-by-segment wording pass below.
+8. Follow [beginner guidance for one transcript](../../beginner-guidance.md#within-one-transcript-task). Identify all “Start here” choices for the selected video before revising it. Check them independently even if an earlier pass reported no issues.
+
+## Reassess eligibility before editing
+
+Apply [time note eligibility](../../../AGENTS.md#time-note-eligibility) independently to every passage, including existing notes and proposed additions. Identify the historical, defence or relevant technical point before expanding prose, assigning topics or nominating examples. Treat title-based defaults as suggestions. Verify the exchange and its live context before retaining `live-q-and-a`.
+
+Follow the [rules for revising an existing guide](../../../AGENTS.md#revising-an-existing-guide) before the wording pass. Remove ineligible notes and clear topic references supported only by excluded material from affected notes and the video summary. When converting inferred Q&A, keep the slug and supporting evidence, drop unsupported prompt ranges and retime the note to the explanation. Check protected introductory links before writing.
+
+If nothing qualifies after full review, retain the root `videoId` with empty `topics` and `segments` arrays. If a change would break a protected introduction, defer that change and report the conflict under the existing incomplete-audit rules. Run normal finalisation for a completed empty result.
 
 ## Transcript Read Safety
 
 - Keep transcript reads antivirus-safe. Never build or run a multi-range timestamp extractor as an inline PowerShell `-Command`. Do not stream the full file through `ForEach-Object` or `foreach` while using regex timestamp parsing, range arrays, command-line variables, or a command-line output-encoding prelude. Do not encode, obfuscate, or move equivalent dynamic logic into an ad hoc script.
-- Read sequentially with separate, simple commands. Locate a known timestamp with `rg -n --fixed-strings` when useful, then read one contiguous line slice at a time with a literal path and numeric constants, for example `Get-Content -LiteralPath '<transcript>' | Select-Object -Skip <line> -First <count>`. If endpoint protection blocks a read, stop and report the blocked command pattern; do not retry it in another dynamic form.
+- Within each assigned range, read sequentially with separate, simple commands. Locate a known timestamp with `rg -n --fixed-strings` when useful, then read one contiguous line slice at a time with a literal path and numeric constants, for example `Get-Content -LiteralPath '<transcript>' | Select-Object -Skip <line> -First <count>`. If endpoint protection blocks a read, stop and report the blocked command pattern; do not retry it in another dynamic form.
 
 ## Audit Wording
 
@@ -58,10 +69,11 @@ Writing the audit outcome to `src/derived/site-content-processing.log` is mandat
 4. For `qa`, keep the actual prompt in `question`, the direct answer in `answerShort`, and use `body` for context, constraints, and why the answer matters.
 5. Do not invent new facts. If the existing evidence is too thin, either inspect the transcript around the cited time or leave a targeted follow-up note.
 6. Merge duplicate phrasing instead of padding. More text should add substance, not repetition.
+7. Read each note as a first visit from search. Check UK English, the subject’s identity and whether a concrete example explains why the moment matters. Resolve essential jargon and acronyms from the passage where possible. Preserve official names, qualifications and technical distinctions. Check that meaningful terms appear on the relevant note so “Terms used here” can use existing descriptions. A missing definition alone never justifies a new tag.
 
 ## Deepen Coverage And Topics
 
-1. Re-read the transcript across the audited scope, not only the existing segment windows. Add omitted chapters, notable points, and Q&A exchanges when substantive historical learning value is still missing from the pages. Preserve substantive general history whether or not it connects to a navy or ship. For games, simulations, and counterfactuals, capture historically informative analysis with clear real-history-versus-scenario caveats rather than excluding the video's main subject or presenting game events as historical fact.
+1. Check the whole transcript for missing eligible chapters, notable points and Q&A, including passages outside existing note windows. Preserve general history on its own merits. For games, simulations and counterfactuals, distinguish the scenario from real events and retain substantive historical, defence and technical lessons.
 2. Let significant topics arise from the strengthened content. Add transcript-backed topic slugs to the video and segment arrays without targeting a tag count or confining the audit to the existing taxonomy. Do not manually edit `topics.json`; the required same-run `npm run sync:video-topics` finalization materializes missing records while preserving existing manual metadata. Synchronization creates each new registry record with a blank description. Topic descriptions are optional manual metadata: never generate, infer, refresh, normalize, or clear them.
 3. Use `src/derived/topic-normalization-patterns.tsv` as the detailed source of truth for steady-state topic creation, display names, aliases, and exceptions. Resolve every new slug through active rules whose scope includes `creation`. Preserve evidence-backed subject specificity, including distinctions between generic calibres and named systems, and preserve established slugs unless the active creation policy canonicalizes them. Leave `review`, `disabled`, ambiguous, or inapplicable matches unchanged and identify unresolved review candidates in the handoff.
 4. Keep video-level topics as a concise summary subset of the richer segment-level topics. Resolve active creation rules before the canonical write. Treat review, ambiguous, or synchronization failures caused by the selected shard as blockers to successful completion. Resolve them within scope when possible; otherwise record the unresolved issue in the mandatory audit-log row and handoff. Do not widen the audit into unrelated corpus taxonomy maintenance.
@@ -71,6 +83,8 @@ Writing the audit outcome to `src/derived/site-content-processing.log` is mandat
 ## Final Segment-Wording Pass
 
 After transcript-backed content and topic decisions are complete, finish this editorial gate before the scoped wording check and timestamp sorter. Existing, added, and otherwise unchanged segments all require review.
+
+For each existing introduction, compare the final wording and actual passage at the proposed start with its question and preview. Check the note slug, root video ID and segment-level topic together. Follow the [link protection rules](../../beginner-guidance.md#protect-the-two-features) before writing any conflicting change. If a later repair affects a selected example, repeat this comparison against the final saved note before reporting success. Include unresolved conflicts in the required audit outcome.
 
 1. Apply `$humanizer` in embedded mode to one segment or a small bounded batch at a time. Read that segment's title, summary, body, Q&A fields, and evidence notes together with the relevant transcript passage. Run the draft, audit, and final loop internally. Complete the selected shard through these batches; do not send a long whole-shard rewrite to Humanizer or treat a sample as coverage. Keep draft text and editorial deliberation out of the shard and log.
 2. Inventory host attribution and mechanical reporting separately in public fields and `evidence[].note`. Search beyond `Dr. Clarke`: include `Dr Clarke`, `Alex Clarke`, bare `Clarke`/`Clark`, generic speaker labels, and constructions such as `the transcript/answer/discussion/segment` followed by `says`, `explains`, `describes`, `compares`, `argues`, `links`, or similar verbs. Search for watch-point filler such as `the learning payoff`, `the lesson here`, `this is a useful reminder`, and `opening the video here`. Counts locate repetition; they are not deletion quotas or proof that every match is wrong.
@@ -116,8 +130,12 @@ After transcript-backed content and topic decisions are complete, finish this ed
 - Never use `Set-Content`, `WriteAllText`, output redirection, or any read-modify-rewrite operation for routine logging; never truncate, recreate, replace, remove, or reorder existing log content.
 - Apart from the selected shard, the deterministic synchronizer's `topics.json` update, and that one processing-log append, do not write `src/derived/topic-normalization-patterns.tsv`, anything under `reports/`, `site/src/data/generated/archive/`, `site/dist/`, schedules, package files, tooling, Astro source, or CSS. Never inspect or hand-edit `topics.json`.
 - The repository owner performs shared generation, tests, Astro/Pagefind builds, and integration validation before push.
-- Read-only inspection scoped to the owned shard and its transcript TXT is allowed when useful. A lane-specific automation may additionally run only the private temporary-directory checks explicitly provided by that automation prompt.
+- Read-only inspection includes the owned shard, its transcript TXT and the matching entries for this video in `src/site/beginner-guide.ts`. A lane-specific automation may additionally run only the private temporary-directory checks explicitly provided by that automation prompt.
 
 ## Handoff
+
+Summarise combined transcript and note coverage, including unresolved boundaries. Explain removals, reclassifications and intentionally empty results in the usual outcome and handoff. Give the actual review method if parallel help was unavailable.
+
+Include the [beginner handoff](../../beginner-guidance.md#handoff-to-the-coordinator) in the response. Report affected targets and gaps even on an unchanged pass. Follow the existing audit logging rules for any blocked correction. Leave shared guidance and editorial reviews to the coordinator.
 
 Report the scope audited, the number or type of records strengthened, topic slugs added to the owned shard, active creation rules used, unresolved review or ambiguous candidates, whether the shard changed, the scoped wording-check result and any retained transcript-supported review candidates, the sorter and canonical-validation outcomes, whether `sync:video-topics` was invoked with elevation and its exact corpus-wide result, the processing-log line appended, and any remaining transcript passages that need another focused pass. Identify failed or unrun steps accurately. State that the normalization catalog, manual registry editing, corpus-wide topic rewriting, generation, reports, other tests, builds, and validation were intentionally not touched. If the selected file was fully processed without a shard edit, still run the scoped wording check, sorter, synchronization, and append, then report the result line. If any required gate fails, append and report the incomplete, blocked, or failed audit row. If writing the log itself remains impossible, include the exact pending row and the log-write blocker, and state that the row has not been written.
