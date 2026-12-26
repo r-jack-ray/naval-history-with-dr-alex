@@ -1,6 +1,6 @@
 # Beginner guide first rollout
 
-Status: Implemented and verified locally. The owner approved extending the [two-page pilot](2026-12-25_T18-41-32-0600_beginner-pilot-results.md) on 25 December 2026. This rollout applies the existing definitions to every eligible time note. The [full archive plan](2026-12-25_T19-08-32-0600_beginner-full-archive-plan.md) covers additional editorial work separately. A reader study has yet to measure learning outcomes.
+Status: Implemented and verified locally. The owner approved extending the [two-page pilot](2026-12-25_T18-41-32-0600_beginner-pilot-results.md) on 25 December 2026. This rollout applies the existing definitions to every eligible time note. The [full archive plan](beginner-full-archive/2026-12-25_T19-08-32-0600_beginner-full-archive-plan.md) covers additional editorial work separately. A reader study has yet to measure learning outcomes.
 
 ## What ships together
 
