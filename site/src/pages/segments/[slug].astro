@@ -4,6 +4,7 @@ import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import {
   findVideoById,
   getSegmentPaths,
+  termsForSegment,
   type ArchiveSegment,
 } from "../../data/archive";
 import {
@@ -22,6 +23,7 @@ if (video === undefined) {
 }
 const metadata = buildSegmentPageMetadata(segment);
 const segmentLead = segmentDescriptionSource(segment);
+const terms = termsForSegment(segment);
 const baseUrl = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
@@ -87,6 +89,19 @@ const baseUrl = import.meta.env.BASE_URL.endsWith("/")
         )}
         <span class="label">Notes</span>
         <p>{segment.body}</p>
+        {terms.length > 0 && (
+          <details class="note-terms" data-terms-here data-pagefind-ignore>
+            <summary>Terms used here</summary>
+            <dl>
+              {terms.map((term) => (
+                <div>
+                  <dt><a href={`${baseUrl}topics/${term.slug}/`}>{term.title}</a></dt>
+                  <dd>{term.summary}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
       </article>
 
       <aside class="source-panel">

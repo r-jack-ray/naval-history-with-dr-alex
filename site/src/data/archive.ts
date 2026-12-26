@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { performance } from "node:perf_hooks";
 
 import { britishEnglishLocale } from "../../../src/locale.js";
+import { resolveGuideTerms, resolveIntroductions, topicIntroductions } from "../../../src/site/beginner-guide.js";
 import { isPublicTopic } from "../../../src/site/public-topic.js";
 import { paginateTopicRows, topicPageSize } from "../../../src/site/topic-pagination.js";
 import { parseVideoDurationSeconds } from "../../../src/site/video-seo.js";
@@ -576,6 +577,16 @@ export function findVideoBySlug(slug: string): ArchiveVideo | undefined {
 
 export function findSegmentBySlug(slug: string): ArchiveSegment | undefined {
   return segmentsBySlug.get(slug);
+}
+
+const introductions = resolveIntroductions(topicIntroductions, findSegmentBySlug, topicsBySlug);
+
+export function introductionForTopic(topic: ArchiveTopic) {
+  return introductions.get(topic.slug);
+}
+
+export function termsForSegment(segment: ArchiveSegment) {
+  return resolveGuideTerms(segment, topicsBySlug);
 }
 
 export function segmentsForVideo(video: ArchiveVideo): ArchiveSegment[] {

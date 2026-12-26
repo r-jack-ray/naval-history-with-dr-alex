@@ -12,6 +12,7 @@ import {
   type SiteTopic,
   type SiteVideo,
 } from "../site/archive-data.js";
+import { topicIntroductions } from "../site/beginner-guide.js";
 import { isPublicTopic } from "../site/public-topic.js";
 import { readPagefindFragments } from "../site/rendered-video-date-validation.js";
 import { parseSitemapXmlFile } from "../site/seo-validation.js";
@@ -19,6 +20,7 @@ import type { InteractionContext } from "./site-interaction-harness.js";
 
 const siteOrigin = "https://r-jack-ray.github.io";
 const pageSize = 96;
+const selectedSubjects = new Set(topicIntroductions.map((item) => item.topicSlug));
 const lists = { segments: "topic-time-notes", videos: "topic-video-guides" } as const;
 
 interface Row {
@@ -33,7 +35,7 @@ interface Topic {
   videos: Row[];
 }
 
-async function readArchive<T>(path: string): Promise<T> {
+export async function readArchive<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(join(defaultSiteArchiveOutputDir, path), "utf8")) as T;
 }
 
@@ -116,6 +118,8 @@ function checkPage(html: string, route: string, topic: Topic, base: string): voi
   const ids = elements.flatMap((e) => e.attribs.id ? [e.attribs.id] : []);
   assert.equal(new Set(ids).size, ids.length, `Duplicate ID in ${route}`);
   assert.equal(elements.some((e) => "data-pagefind-body" in e.attribs), !section, `Pagefind body for ${route}`);
+  assert.equal(elements.filter((e) => "data-start-here" in e.attribs).length,
+      slug && selectedSubjects.has(slug) && !section ? 1 : 0, `Introductory note for ${route}`);
 
   for (const list of ["segments", "videos"] as const) {
     const heading = lists[list];
@@ -219,5 +223,22 @@ export async function checkRenderedTopics(ctx: InteractionContext): Promise<void
     const fragments = await readPagefindFragments(join(siteDist, "pagefind"));
     const urls = fragments.map(({ url }) => url.slice(1)).filter((route) => subjectRoute.test(route));
     checkCoverage("Topic index", new Set([...topics.keys()].map((slug) => `topics/${slug}/`)), urls);
+    for (const { topicSlug, question, preview } of topicIntroductions) {
+      const fragment = fragments.find(({ url }) => url === `/topics/${topicSlug}/`);
+      assert.ok(fragment && !fragment.content.includes(question) && !fragment.content.includes(preview), topicSlug);
+    }
+    // Some descriptions also occur verbatim in the original notes. Check the heading
+    // across the archive and test the distinct copy from the Burke pilot separately.
+    const leak = fragments.find(({ url, content }) => url.startsWith("/segments/") && content.includes("Terms used here"));
+    assert.equal(leak?.url, undefined, "Indexed terms disclosure");
+    const burke = fragments.find(({ url }) => url === "/segments/burke-mission-pool-and-distinct-ship-roles/");
+    assert.ok(burke);
+    const { files } = await readArchive<SiteArchiveManifest>("index.json");
+    const subjects = await readArchive<SiteTopic[]>(files.topics.path);
+    for (const slug of ["fleet-composition", "large-surface-combatants", "naval-force-structure"]) {
+      const topic = subjects.find((item) => item.slug === slug);
+      assert.ok(topic?.summary && burke.content.includes(topic.title), slug);
+      assert.ok(!burke.content.includes(topic.summary), slug);
+    }
   });
 }

@@ -8,6 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import type { Page } from "puppeteer-core";
 
+import { checkBeginnerGuide } from "./check-beginner-guide.js";
 import { checkRenderedTopics } from "./check-rendered-topics.js";
 import { type InteractionContext, withPage } from "./site-interaction-harness.js";
 
@@ -18,6 +19,8 @@ const anchors = [
   { path: "videos/bruships-270-naval-history-questions-answered-live/", id: "segments", first: "#segments ol a" },
   { path: royalNavy, id: "topic-time-notes", first: "[data-topic-time-notes] a", from: "segments" },
   { path: royalNavy, id: "topic-video-guides", first: "[data-topic-video-guides] a", from: "videos" },
+  { path: "topics/naval-logistics/", id: "topic-time-notes", first: "[data-topic-time-notes] a" },
+  { path: "topics/naval-logistics/", id: "topic-video-guides", first: "[data-topic-video-guides] a" },
 ];
 type Anchor = typeof anchors[number];
 
@@ -122,6 +125,7 @@ async function jump(page: Page, number: number, destination: string): Promise<vo
 export async function checkTopicInteractions(ctx: InteractionContext): Promise<void> {
   const root = ctx.origin + ctx.siteBase;
   await checkRenderedTopics(ctx);
+  await checkBeginnerGuide(ctx);
   await ctx.test("Royal Navy: landing size and layout", () => withPage(ctx, async (page) => {
     const bytes = (await stat(join(ctx.siteDist, royalNavy, "index.html"))).size;
     await page.setViewport({ width: 390, height: 900 });
@@ -146,7 +150,7 @@ export async function checkTopicInteractions(ctx: InteractionContext): Promise<v
           await page.setJavaScriptEnabled(false);
         }
         for (const width of widths) {
-          await ctx.test(`#${target.id}: direct, Back and repeat jump at ${width}px (${mode})`, async () => {
+          await ctx.test(`${target.path}#${target.id}: direct, Back and repeat jump at ${width}px (${mode})`, async () => {
             await page.setViewport({ width, height: 900 });
             await checkAnchor(page, root, target, scriptFree);
           });

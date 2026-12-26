@@ -102,7 +102,7 @@ test("Phase 2 commands keep topic writes explicit and avoid duplicate site pipel
   assert.match(siteBuildWrapper, /"src\/derived\/topic-normalization-patterns\.tsv"/u);
   assert.match(siteBuildWrapper, /"\.bun-version"/u);
   const siteInputs = /const siteInputPaths = \[([^\]]+)\]/u.exec(siteBuildWrapper)?.[1] ?? "";
-  for (const input of ["src/site/page-metadata.ts", "src/site/topic-pagination.ts"]) {
+  for (const input of ["src/site/beginner-guide.ts", "src/site/page-metadata.ts", "src/site/topic-pagination.ts"]) {
     assert.ok(siteInputs.includes(JSON.stringify(input)), `A change to ${input} must invalidate the rendered site`);
   }
   assert.match(siteBuildWrapper, /manifest\.source\.patternsSha256/u);

@@ -36,6 +36,7 @@ const siteInputPaths = [
   "src/scripts/site-build-if-changed.mjs",
   "src/scripts/site-build-support.mjs",
   // Astro imports these directly. Their output can change without changing archive data.
+  "src/site/beginner-guide.ts",
   "src/site/page-metadata.ts",
   "src/site/topic-pagination.ts",
   "astro.config.mjs",

@@ -622,6 +622,68 @@ h1 {
   margin-bottom: 0;
 }
 
+.start-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 32px;
+  margin-top: 24px;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--signal);
+  border-radius: var(--card-radius);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+
+.start-here > div {
+  flex: 1 1 34rem;
+}
+
+.start-here h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(1.25rem, 3vw, 1.625rem);
+}
+
+.start-here p,
+.note-terms dd {
+  margin: 0 0 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.start-here > div a,
+.note-terms dt,
+.note-terms summary {
+  color: var(--signal-strong);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.start-here + .content-grid {
+  margin-top: 22px;
+}
+
+.note-terms {
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.note-terms summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+
+.note-terms dl {
+  margin: 4px 0 0;
+}
+
+.start-here a:focus-visible,
+.note-terms :focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 3px;
+}
+
 .callout {
   color: var(--ink) !important;
   font-weight: 800;
