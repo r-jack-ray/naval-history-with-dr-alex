@@ -1,0 +1,62 @@
+---
+import ArchivePagination from "./ArchivePagination.astro";
+import Breadcrumbs from "./Breadcrumbs.astro";
+import TopicList from "./TopicList.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import type { ArchiveSegment, ArchiveVideo, TopicListProps } from "../data/archive";
+import archivePageJumpUrl from "../scripts/archive-page-jump.js?url&no-inline";
+import { buildTopicListMetadata } from "../../../src/site/page-metadata.js";
+import { topicPageSize } from "../../../src/site/topic-pagination.js";
+
+type Props =
+  | ({ list: "segments" } & TopicListProps<ArchiveSegment>)
+  | ({ list: "videos" } & TopicListProps<ArchiveVideo>);
+
+const { topic, list, currentPage, lastPage, rows } = Astro.props;
+const baseUrl = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const topicPath = `topics/${topic.slug}/`;
+const browsePath = `${topicPath}${list}/`;
+const isNotes = list === "segments";
+const itemLabel = isNotes ? "Time notes" : "Video guides";
+const firstPageUrl = `${baseUrl}${topicPath}#${isNotes ? "topic-time-notes" : "topic-video-guides"}`;
+const itemStart = (currentPage - 1) * topicPageSize + 1;
+const pagination = {
+  archiveLabel: itemLabel,
+  baseUrl,
+  browsePath,
+  currentPage,
+  firstPageUrl,
+  itemCount: isNotes ? topic.segmentCount : topic.videoCount,
+  itemEnd: itemStart + rows.length - 1,
+  itemLabel,
+  itemStart,
+  lastPage,
+  nextUrl: currentPage < lastPage ? `${baseUrl}${browsePath}${currentPage + 1}/` : undefined,
+  pageLabel: isNotes ? "time note" : "video guide",
+  previousUrl: currentPage === 2 ? firstPageUrl : `${baseUrl}${browsePath}${currentPage - 1}/`,
+};
+const metadata = buildTopicListMetadata(topic, list, currentPage, lastPage);
+---
+
+<BaseLayout title={metadata.title} description={metadata.description} pageType="topic-archive">
+  <main id="content" class="page-shell">
+    <Breadcrumbs items={[
+      { name: "Topics", path: "topics/" },
+      { name: topic.title, path: topicPath },
+      { name: `${itemLabel}, page ${currentPage}`, path: `${browsePath}${currentPage}/` },
+    ]} />
+    <section class="section-heading">
+      <p class="eyebrow">{itemLabel}, page {currentPage}</p>
+      <h1>{topic.title}</h1>
+      <p><a href={firstPageUrl}>Return to {itemLabel.toLowerCase()} on the topic page</a></p>
+    </section>
+    <ArchivePagination {...pagination} position="top" />
+    <section class={isNotes ? "prose-panel" : "source-panel"} aria-label={itemLabel} data-pagefind-ignore>
+      <TopicList {...Astro.props} />
+    </section>
+    <ArchivePagination {...pagination} position="bottom" />
+  </main>
+  <script src={archivePageJumpUrl} defer is:inline></script>
+</BaseLayout>

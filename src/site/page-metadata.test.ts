@@ -7,6 +7,7 @@ import {
   buildSegmentPageMetadata,
   buildTimeNoteBrowseMetadata,
   buildTopicBrowseMetadata,
+  buildTopicListMetadata,
   buildTopicPageMetadata,
   buildVideoBrowseMetadata,
   buildVideoPageMetadata,
@@ -106,4 +107,18 @@ test("builds distinct metadata for every paginated archive family and page", () 
   metadata.forEach(assertUsefulMetadata);
   assert.equal(new Set(metadata.map((item) => item.title)).size, metadata.length);
   assert.equal(new Set(metadata.map((item) => item.description)).size, metadata.length);
+});
+
+test("long topic names leave room for the list and page in continuation metadata", () => {
+  const topic = { title: "Fleet logistics and replenishment ".repeat(8).trim() };
+  const pages = [
+    buildTopicListMetadata(topic, "segments", 2, 172),
+    buildTopicListMetadata(topic, "segments", 172, 172),
+    buildTopicListMetadata(topic, "videos", 2, 20),
+  ] as const;
+  pages.forEach(assertUsefulMetadata);
+  assert.match(pages[0].title, /Time Notes.*Page 2\b/iu);
+  assert.match(pages[1].title, /Time Notes.*Page 172\b/iu);
+  assert.match(pages[2].title, /Video Guides.*Page 2\b/iu);
+  assert.equal(new Set(pages.map((page) => page.description)).size, pages.length);
 });

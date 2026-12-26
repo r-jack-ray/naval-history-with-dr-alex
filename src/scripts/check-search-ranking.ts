@@ -12,6 +12,7 @@ import puppeteer, { type Browser, type Page } from "puppeteer-core";
 
 import { britishEnglishLocale } from "../locale.js";
 import { isPublicTopic } from "../site/public-topic.js";
+import { runInteractions, startQuery, waitForResults } from "./site-interaction-harness.js";
 
 const siteDist = resolve("site/dist");
 const fixturePath = "src/site/search-ranking-cases.json";
@@ -136,7 +137,41 @@ interface UiSearchBatch {
 }
 
 async function main(): Promise<void> {
-  const options = parseCli(process.argv.slice(2));
+  const args = process.argv.slice(2);
+  if (args.includes("--help")) {
+    console.log(`Usage: npm run check:search-ranking -- [options]
+  --mode baseline|candidate|final   Run ranking fixtures (default: final).
+  --verbose                        Include individual rankings.
+  --skip-benchmark                 Omit timing benchmarks.
+  --term-similarity N --title-weight N
+  --baseline-p95-ms N --baseline-index-bytes N
+  --observe-topic-sample N
+  --interactions-only              Check search recovery, caches, keyboard navigation
+                                   and topic pagination against existing site/dist.
+                                   Use alone. Skips fixtures and ranking benchmarks.`);
+    return;
+  }
+  if (args.includes("--interactions-only")) {
+    assert.equal(args.length, 1, "Use --interactions-only without other ranking options.");
+    await access(pagefindEntryPath);
+    const { checkSearchCache } = await import("./check-search-cache.js");
+    const { checkSearchRecovery } = await import("./check-search-recovery.js");
+    const { checkTopicInteractions } = await import("./check-topic-interactions.js");
+    const { server, origin } = await startStaticServer();
+    let browser: Browser | undefined;
+    try {
+      browser = await launchBrowser();
+      await runInteractions(
+          { origin, browser, siteBase, siteDist },
+          [checkSearchCache, checkSearchRecovery, checkTopicInteractions],
+      );
+    } finally {
+      await browser?.close().catch(() => undefined);
+      await closeServer(server);
+    }
+    return;
+  }
+  const options = parseCli(args);
   const fixture = await readFixture();
   const topics = await readSourceTopics();
   const publicTopicSlugs = await validateFixture(fixture, topics);
@@ -836,11 +871,7 @@ async function runUiFixture(page: Page, fixture: RankingFixture): Promise<CaseAs
 
 async function readUiSearchBatch(page: Page, query: string, phase: string): Promise<UiSearchBatch> {
   try {
-    const settled = await page.waitForFunction(() =>
-      document.querySelector("[data-site-search-results]")?.getAttribute("aria-busy") === "false",
-      {polling: "mutation", timeout: searchWatchdogMs},
-    );
-    await settled.dispose();
+    await waitForResults(page, "search", searchWatchdogMs);
   } catch (error) {
     const status = await page.$eval("[data-site-search-status]", (node) => node.textContent)
         .catch(() => undefined);
@@ -868,18 +899,7 @@ async function readUiSearchBatch(page: Page, query: string, phase: string): Prom
 
 async function runUiQuery(page: Page, query: string, maxResults: number): Promise<QueryResult> {
   const startedAt = performance.now();
-  await page.evaluate((query) => {
-    const form = document.querySelector<HTMLFormElement>("[data-site-search-form]");
-    const searchInput = document.querySelector<HTMLInputElement>("[data-site-search-input]");
-    if (!form || !searchInput) {
-      throw new Error("The rendered search controls are incomplete.");
-    }
-    searchInput.value = query;
-    form.requestSubmit();
-    if (document.querySelector("[data-site-search-results]")?.getAttribute("aria-busy") !== "true") {
-      throw new Error(`Submitting ${JSON.stringify(query)} did not start a search.`);
-    }
-  }, query);
+  await startQuery(page, "search", query);
   const initial = await readUiSearchBatch(page, query, "the first batch");
   const elapsedMs = performance.now() - startedAt;
   assert.ok(initial.links.length > 0, `No result cards for ${JSON.stringify(query)}. ${initial.status}`);

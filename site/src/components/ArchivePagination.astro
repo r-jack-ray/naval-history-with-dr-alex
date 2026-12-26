@@ -11,6 +11,7 @@ interface Props {
   baseUrl: string;
   browsePath: string;
   currentPage: number;
+  firstPageUrl?: string;
   itemCount: number;
   itemEnd: number;
   itemLabel: string;
@@ -40,8 +41,9 @@ const {
   showAllLink,
 } = Astro.props;
 const browseUrl = `${baseUrl}${browsePath}`;
+const firstPageUrl = Astro.props.firstPageUrl ?? browseUrl;
 const pageUrl = (pageNumber: number): string => pageNumber === 1
-  ? browseUrl
+  ? firstPageUrl
   : `${browseUrl}${pageNumber}/`;
 const visiblePageNumbers = [...new Set([
   1,
@@ -84,10 +86,12 @@ const pageInputId = `${pageLabel.replaceAll(" ", "-")}-page-${position}`;
         </div>
         <form
           class="archive-page-jump"
-          action={browseUrl}
+          id={`${pageInputId}-form`}
+          action={firstPageUrl}
           method="get"
           data-archive-page-jump
           data-browse-url={browseUrl}
+          data-first-page-url={firstPageUrl}
           data-last-page={lastPage}
         >
           <label for={pageInputId}>Skip to page</label>

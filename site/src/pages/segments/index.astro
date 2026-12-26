@@ -1,7 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { publicArchiveTopics } from "../../data/archive";
-import timeNotesFinderUrl from "../../scripts/time-notes-finder.js?url";
 import { staticPageMetadata } from "../../../../src/site/page-metadata.js";
 
 const baseUrl = import.meta.env.BASE_URL.endsWith("/")
@@ -19,7 +18,9 @@ const metadata = staticPageMetadata.segments;
   pageType="segment-index"
 >
   <Fragment slot="head">
-    <script src={timeNotesFinderUrl} defer is:inline></script>
+    <script>
+      import "../../scripts/time-notes-finder.js";
+    </script>
   </Fragment>
 
   <main id="content" class="page-shell">
@@ -110,6 +111,8 @@ const metadata = staticPageMetadata.segments;
         aria-busy="false"
       ></div>
       <button class="show-more-button" type="button" data-time-notes-more hidden>Show more</button>
+      <button class="show-more-button" type="button" data-results-continue hidden>Continue without unavailable results</button>
+      <p class="search-status" tabindex="-1" data-results-end hidden>End of results.</p>
     </section>
 
     <section class="route-guidance" aria-labelledby="time-notes-next-heading">

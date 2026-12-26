@@ -1,7 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { publicArchiveTopics } from "../../data/archive";
-import siteSearchUrl from "../../scripts/site-search.js?url";
 import searchRankingUrl from "../../scripts/search-ranking.js?url";
 import { staticPageMetadata } from "../../../../src/site/page-metadata.js";
 
@@ -20,7 +19,9 @@ const metadata = staticPageMetadata.search;
   pageType="search"
 >
   <Fragment slot="head">
-    <script src={siteSearchUrl} defer is:inline></script>
+    <script>
+      import "../../scripts/site-search.js";
+    </script>
   </Fragment>
 
   <main id="content" class="page-shell">
@@ -76,6 +77,8 @@ const metadata = staticPageMetadata.search;
         aria-busy="false"
       ></div>
       <button class="show-more-button" type="button" data-site-search-more hidden>Show more results</button>
+      <button class="show-more-button" type="button" data-results-continue hidden>Continue without unavailable results</button>
+      <p class="search-status" tabindex="-1" data-results-end hidden>End of results.</p>
       <noscript>
         <p class="search-fallback">Search needs JavaScript. You can still browse the topic directory and video guides.</p>
       </noscript>

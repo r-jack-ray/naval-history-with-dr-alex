@@ -296,7 +296,7 @@ function validatePagefindDateMeta(fragment: PagefindFragment, video: GeneratedVi
   }
 }
 
-async function readPagefindFragments(pagefindRoot: string): Promise<PagefindFragment[]> {
+export async function readPagefindFragments(pagefindRoot: string): Promise<PagefindFragment[]> {
   const entry = JSON.parse(await readFile(join(pagefindRoot, "pagefind-entry.json"), "utf8")) as {
     languages?: { en?: { page_count?: number } };
   };

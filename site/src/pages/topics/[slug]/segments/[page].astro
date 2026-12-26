@@ -1,0 +1,17 @@
+---
+import TopicContinuation from "../../../../components/TopicContinuation.astro";
+import {
+  getTopicContinuationPaths,
+  segmentsForTopic,
+  type ArchiveSegment,
+  type TopicListProps,
+} from "../../../../data/archive";
+
+export function getStaticPaths() {
+  return getTopicContinuationPaths(segmentsForTopic, "segmentCount");
+}
+
+const page = Astro.props as TopicListProps<ArchiveSegment>;
+---
+
+<TopicContinuation list="segments" {...page} />

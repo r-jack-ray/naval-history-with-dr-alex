@@ -1,6 +1,5 @@
-/* Emitted through Astro's asset pipeline for cache-safe search updates. */
+import { batchSize, createSearchResults } from "./search-results.js";
 (() => {
-  const britishEnglishLocale = document.documentElement.dataset.siteLocale || "en-GB";
   const form = document.querySelector("[data-site-search-form]");
   const input = document.querySelector("[data-site-search-input]");
   const clearButton = document.querySelector("[data-site-search-clear]");
@@ -18,7 +17,6 @@
   const searchRankingUrl = form.dataset.searchRankingUrl;
   const topicLookupUrl = form.dataset.topicLookupUrl;
   const detailTypes = ["video", "segment", "topic"];
-  const batchSize = 24;
   const generalRankingWindowSize = 4;
   const filteredVideoWindowSize = 4;
   const filteredSegmentWindowSize = 20;
@@ -47,10 +45,6 @@
   let pendingSearch;
   let latestSearchId = 0;
   let isEditingHistory = false;
-  let activeResults = [];
-  let activeResultTotal = 0;
-  let batchOffset = 0;
-  let renderedUrls = new Set();
   let resultDataCache = new Map();
   let promotionCache = new Map();
   let searchResultCache = new Map();
@@ -83,9 +77,6 @@
   const cleanTitle = (title) =>
     title.replace(/\s+\|\s+Naval History with Dr\. Alex Study Guide$/i, "").trim();
 
-  const searchResultCacheKey = (query) =>
-    query.normalize("NFKC").toLocaleLowerCase(britishEnglishLocale);
-
   const appendText = (parent, tagName, value, className) => {
     const element = document.createElement(tagName);
     if (className) {
@@ -102,36 +93,6 @@
     element.textContent = label;
     parent.appendChild(element);
     return element;
-  };
-
-  const setBusy = (busy) => {
-    results.setAttribute("aria-busy", String(busy));
-    showMoreButton.disabled = busy;
-    if (busy) {
-      status.dataset.searchState = "loading";
-    } else {
-      status.removeAttribute("data-search-state");
-    }
-  };
-
-  const setLoadingStatus = (message) => {
-    const dots = document.createElement("span");
-    dots.className = "search-progress-dots";
-    dots.setAttribute("aria-hidden", "true");
-    for (let index = 0; index < 3; index += 1) {
-      dots.appendChild(document.createElement("span"));
-    }
-    status.replaceChildren(document.createTextNode(message), dots);
-  };
-
-  const resetResultState = () => {
-    activeResults = [];
-    activeResultTotal = 0;
-    batchOffset = 0;
-    renderedUrls = new Set();
-    results.replaceChildren();
-    showMoreButton.hidden = true;
-    setBusy(false);
   };
 
   const updateUrl = (query, method = "replace") => {
@@ -164,7 +125,7 @@
       throw new Error("The Pagefind paths are not configured.");
     }
 
-    const pagefindModule = await import(pagefindUrl);
+    const pagefindModule = await import(/* @vite-ignore */ pagefindUrl);
     const instance = typeof pagefindModule.createInstance === "function"
       ? pagefindModule.createInstance({ basePath: pagefindBase, baseUrl: siteBase })
       : allowDefaultInstance ? pagefindModule : null;
@@ -209,7 +170,7 @@
     if (!searchRankingUrl) {
       return Promise.reject(new Error("The search ranking helper is not configured."));
     }
-    searchRankingPromise = import(searchRankingUrl)
+    searchRankingPromise = import(/* @vite-ignore */ searchRankingUrl)
       .then((rankingModule) => {
         if (
           typeof rankingModule.resolveExactTopic !== "function" ||
@@ -388,33 +349,50 @@
     });
   };
 
+  // A failed fragment is retryable. Keep missing lookup files and search
+  // indexes on their existing error path, even if a fragment also fails.
+  const loadRankingData = async (handles) => {
+    const rows = await Promise.allSettled(handles.map(loadResultData));
+    return rows.some((row) => row.status === "rejected") ? null : rows.map((row) => row.value);
+  };
+
   const rerankSearchResults = async (query, generalResults, searchId) => {
     const rankingModule = await loadSearchRanking();
-    const lookupKey = rankingModule.normalizeSearchText(query);
-    const cachedPromotions = promotionCache.get(lookupKey);
+    if (!currentSearchMatches(searchId, query)) {
+      return generalResults;
+    }
+    // Pagefind distinguishes quoted queries. Key both caches by its exact input.
+    const cachedPromotions = promotionCache.get(query);
     if (cachedPromotions) {
-      promotionCache.delete(lookupKey);
-      promotionCache.set(lookupKey, cachedPromotions);
+      promotionCache.delete(query);
+      promotionCache.set(query, cachedPromotions);
       return orderWithPromotions(generalResults, cachedPromotions);
     }
     const generalWindow = generalResults.slice(0, generalRankingWindowSize);
     const [generalData, topicLookup] = await Promise.all([
-      Promise.all(generalWindow.map((result) => loadResultData(result))),
+      loadRankingData(generalWindow),
       loadTopicLookup(),
     ]);
     if (!currentSearchMatches(searchId, query)) {
       return generalResults;
     }
 
+    if (!generalData) {
+      return null;
+    }
+    const lookupKey = rankingModule.normalizeSearchText(query);
     const lookupEntries = Array.isArray(topicLookup.e[lookupKey]) ? topicLookup.e[lookupKey] : [];
     const topicResults = lookupEntries
       .map((entry) => lookupTopicResult(entry, query))
       .filter(Boolean);
-    const topicData = await Promise.all(topicResults.map((result) => loadResultData(result)));
+    const topicData = await loadRankingData(topicResults);
     if (!currentSearchMatches(searchId, query)) {
       return generalResults;
     }
 
+    if (!topicData) {
+      return null;
+    }
     const candidatesById = new Map();
     for (const [index, result] of generalWindow.entries()) {
       mergeRankingCandidate(
@@ -460,7 +438,10 @@
     ));
     if (topicResolution.kind === "unique-title" && !hasLeadingVideoAndSegment) {
       const filteredPagefind = await loadFilteredPagefind();
-      if (filteredPagefind && currentSearchMatches(searchId, query)) {
+      if (!currentSearchMatches(searchId, query)) {
+        return generalResults;
+      }
+      if (filteredPagefind) {
         const findDetails = async (type, count, rankField) => {
           const response = await filteredPagefind.search(query, { filters: { type } });
           const handles = Array.isArray(response?.results)
@@ -472,7 +453,10 @@
               break;
             }
             const batch = handles.slice(offset, offset + count);
-            const data = await Promise.all(batch.map(loadResultData));
+            const data = await loadRankingData(batch);
+            if (!data || !currentSearchMatches(searchId, query)) {
+              return null;
+            }
             for (const [index, handle] of batch.entries()) {
               const candidate = rankingCandidate(rankingModule, handle, data[index], {
                 [rankField]: matches.length + 1,
@@ -495,6 +479,9 @@
         ]);
         if (!currentSearchMatches(searchId, query)) {
           return generalResults;
+        }
+        if (!videos || !segments) {
+          return null;
         }
         const details = [...videos, ...segments];
         filteredResults = details.map(({ handle }) => handle);
@@ -531,12 +518,9 @@
         promotions.push(result);
       }
     }
-    promotionCache.set(lookupKey, promotions);
+    promotionCache.set(query, promotions);
     if (promotionCache.size > promotionCacheLimit) {
-      const oldestKey = promotionCache.keys().next().value;
-      if (oldestKey) {
-        promotionCache.delete(oldestKey);
-      }
+      promotionCache.delete(promotionCache.keys().next().value);
     }
     return orderWithPromotions(generalResults, promotions);
   };
@@ -649,123 +633,69 @@
   const currentSearchMatches = (searchId, query) =>
     searchId === latestSearchId && input.value.trim() === query;
 
-  const updateResultStatus = (query) => {
-    const shown = renderedUrls.size;
-    if (batchOffset < activeResults.length) {
-      status.textContent = `Showing ${shown} of ${activeResultTotal} matches for "${query}".`;
-      showMoreButton.hidden = false;
-    } else {
-      status.textContent = `${shown} ${shown === 1 ? "match" : "matches"} for "${query}".`;
-      showMoreButton.hidden = true;
-    }
-  };
-
-  const loadNextBatch = async (
-    searchId,
-    query,
-    targetRenderedCount = renderedUrls.size + batchSize,
-  ) => {
-    const needed = Math.max(1, targetRenderedCount - renderedUrls.size);
-    const handles = activeResults.slice(batchOffset, batchOffset + needed);
-    if (handles.length === 0) {
-      updateResultStatus(query);
-      return;
-    }
-
-    setBusy(true);
-    const loaded = await Promise.allSettled(handles.map((result) => loadResultData(result)));
-    if (!currentSearchMatches(searchId, query)) {
-      return;
-    }
-
-    batchOffset += handles.length;
-    const cards = [];
-    for (const result of loaded) {
-      if (result.status !== "fulfilled") {
-        continue;
-      }
-      const item = pagefindItem(result.value);
-      if (!item || renderedUrls.has(item.url)) {
-        continue;
-      }
-      renderedUrls.add(item.url);
-      cards.push(renderResult(item));
-    }
-
-    results.append(...cards);
-    if (renderedUrls.size < targetRenderedCount && batchOffset < activeResults.length) {
-      await loadNextBatch(searchId, query, targetRenderedCount);
-      return;
-    }
-    if (renderedUrls.size === 0) {
-      throw new Error("Pagefind returned matches whose page data could not be loaded.");
-    }
-
-    setBusy(false);
-    updateResultStatus(query);
-  };
+  const list = createSearchResults({
+    results,
+    status,
+    showMoreButton,
+    loadResultData,
+    pagefindItem,
+    renderResult,
+    noMatches: "No matches yet. Try a ship, class, navy, battle, weapon, or doctrine term.",
+  });
 
   const runSearch = async (query, searchId) => {
-    try {
-      const pagefind = await loadPagefind();
-      const cacheKey = searchResultCacheKey(query);
-      const cachedSearch = searchResultCache.get(cacheKey);
-      let nextResultTotal;
-      let nextResults;
-      if (cachedSearch) {
-        searchResultCache.delete(cacheKey);
-        searchResultCache.set(cacheKey, cachedSearch);
-        nextResultTotal = cachedSearch.total;
-        nextResults = cachedSearch.results;
-      } else {
-        const response = await pagefind.search(query);
-        if (!currentSearchMatches(searchId, query)) {
-          return;
-        }
-
-        const generalResults = Array.isArray(response?.results) ? response.results : [];
-        nextResultTotal = generalResults.length;
-        nextResults = await rerankSearchResults(query, generalResults, searchId);
-        if (!currentSearchMatches(searchId, query)) {
-          return;
-        }
-        if (generalResults.length <= searchResultCacheHandleLimit) {
-          searchResultCache.set(cacheKey, {
-            total: nextResultTotal,
-            results: nextResults,
-          });
-          if (searchResultCache.size > searchResultCacheLimit) {
-            const oldestKey = searchResultCache.keys().next().value;
-            if (oldestKey) {
-              searchResultCache.delete(oldestKey);
-            }
-          }
-        }
-      }
-      if (!currentSearchMatches(searchId, query)) {
-        return;
-      }
-      activeResultTotal = nextResultTotal;
-      activeResults = nextResults;
-      batchOffset = 0;
-      renderedUrls = new Set();
-      results.replaceChildren();
-      if (activeResults.length === 0) {
-        setBusy(false);
-        showMoreButton.hidden = true;
-        status.textContent = "No matches yet. Try a ship, class, navy, battle, weapon, or doctrine term.";
-        return;
-      }
-
-      await loadNextBatch(searchId, query);
-    } catch (error) {
-      if (!currentSearchMatches(searchId, query)) {
+    const isCurrent = () => currentSearchMatches(searchId, query);
+    const onError = (error) => {
+      if (!isCurrent()) {
         return;
       }
       console.error("Site search failed:", error);
       resetPagefind();
-      resetResultState();
+      list.reset();
       status.textContent = loadErrorMessage();
+    };
+    try {
+      const pagefind = await loadPagefind();
+      if (!isCurrent()) {
+        return;
+      }
+      // Serialize the general search only. A slow fragment from a superseded
+      // query must not hold the queue while a new query waits to start.
+      const cachedSearch = searchResultCache.get(query);
+      if (cachedSearch) {
+        searchResultCache.delete(query);
+        searchResultCache.set(query, cachedSearch);
+        void list.show({
+          query,
+          handles: cachedSearch.results,
+          total: cachedSearch.total,
+          isCurrent,
+          onError,
+        }).catch(onError);
+        return;
+      }
+
+      const response = await pagefind.search(query);
+      if (!isCurrent()) {
+        return;
+      }
+      const handles = Array.isArray(response?.results) ? response.results : [];
+      const rank = async () => {
+        const ranked = await rerankSearchResults(query, handles, searchId);
+        if (!isCurrent() || !ranked) {
+          return null;
+        }
+        if (handles.length <= searchResultCacheHandleLimit) {
+          searchResultCache.set(query, { total: handles.length, results: ranked });
+          if (searchResultCache.size > searchResultCacheLimit) {
+            searchResultCache.delete(searchResultCache.keys().next().value);
+          }
+        }
+        return ranked;
+      };
+      void list.show({ query, handles, rank, isCurrent, onError }).catch(onError);
+    } catch (error) {
+      onError(error);
     }
   };
 
@@ -799,15 +729,14 @@
     const searchId = latestSearchId;
     window.clearTimeout(debounceTimer);
     pendingSearch = undefined;
-    resetResultState();
+    list.reset();
 
     if (!query) {
       status.textContent = "Type a subject to search the study guide.";
       return;
     }
 
-    setBusy(true);
-    setLoadingStatus(`Searching for "${query}"`);
+    list.loading(`Searching for "${query}"`);
     if (immediate) {
       queueSearch(query, searchId);
     } else {
@@ -848,22 +777,6 @@
     startSearch({ immediate: true, history: isEditingHistory ? "replace" : "push" });
     isEditingHistory = false;
     input.focus();
-  });
-  showMoreButton.addEventListener("click", () => {
-    const query = input.value.trim();
-    if (!query || batchOffset >= activeResults.length) {
-      return;
-    }
-    const searchId = latestSearchId;
-    setLoadingStatus(`Loading more matches for "${query}"`);
-    void loadNextBatch(searchId, query).catch((error) => {
-      if (!currentSearchMatches(searchId, query)) {
-        return;
-      }
-      console.error("Site search result batch failed:", error);
-      setBusy(false);
-      status.textContent = "More results could not be loaded. Activate Show more results to retry.";
-    });
   });
   window.addEventListener("popstate", restoreFromUrl);
 

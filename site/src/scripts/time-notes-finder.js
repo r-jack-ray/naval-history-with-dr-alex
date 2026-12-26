@@ -1,4 +1,4 @@
-/* Emitted through Astro's asset pipeline for cache-safe search updates. */
+import { createSearchResults } from "./search-results.js";
 (() => {
   const form = document.querySelector("[data-time-notes-form]");
   const input = document.querySelector("[data-time-notes-query]");
@@ -16,16 +16,12 @@
   const pagefindUrl = form.dataset.pagefindUrl;
   const pagefindBase = form.dataset.pagefindBase;
   const siteBase = form.dataset.siteBase;
-  const batchSize = 24;
   const debounceDelayMs = 180;
   const validModes = new Set(["all", "explanations", "qa"]);
   let pagefindPromise;
   let debounceTimer;
   let latestSearchId = 0;
   let isEditingHistory = false;
-  let activeResults = [];
-  let batchOffset = 0;
-  let renderedUrls = new Set();
 
   const isRecord = (value) =>
     typeof value === "object" && value !== null && !Array.isArray(value);
@@ -76,35 +72,6 @@
     return normalized;
   };
 
-  const setBusy = (busy) => {
-    results.setAttribute("aria-busy", String(busy));
-    showMoreButton.disabled = busy;
-    if (busy) {
-      status.dataset.searchState = "loading";
-    } else {
-      status.removeAttribute("data-search-state");
-    }
-  };
-
-  const setLoadingStatus = (message) => {
-    const dots = document.createElement("span");
-    dots.className = "search-progress-dots";
-    dots.setAttribute("aria-hidden", "true");
-    for (let index = 0; index < 3; index += 1) {
-      dots.appendChild(document.createElement("span"));
-    }
-    status.replaceChildren(document.createTextNode(message), dots);
-  };
-
-  const resetResultState = () => {
-    activeResults = [];
-    batchOffset = 0;
-    renderedUrls = new Set();
-    results.replaceChildren();
-    showMoreButton.hidden = true;
-    setBusy(false);
-  };
-
   const updateUrl = (query, mode, method = "replace") => {
     const url = new URL(window.location.href);
     if (query) {
@@ -144,7 +111,7 @@
       return Promise.reject(new Error("The Pagefind paths are not configured."));
     }
 
-    pagefindPromise = import(pagefindUrl)
+    pagefindPromise = import(/* @vite-ignore */ pagefindUrl)
       .then(async (pagefindModule) => {
         if (typeof pagefindModule.search !== "function") {
           throw new Error("The Pagefind search API is unavailable.");
@@ -235,7 +202,7 @@
 
     const item = {
       title: cleanTitle(firstText(meta.title)),
-      detailUrl: internalUrl(data.url),
+      url: internalUrl(data.url),
       summary: firstText(meta.summary),
       kind: firstText(meta.kind),
       timestamp: firstText(meta.timestamp),
@@ -248,7 +215,7 @@
     };
     const requiredValues = [
       item.title,
-      item.detailUrl,
+      item.url,
       item.summary,
       item.kind,
       item.timestamp,
@@ -268,7 +235,7 @@
     appendText(article, "span", `${item.kind} · ${item.timestamp}`, "label");
     const heading = document.createElement("h2");
     const titleLink = document.createElement("a");
-    titleLink.href = item.detailUrl;
+    titleLink.href = item.url;
     titleLink.textContent = item.title;
     heading.appendChild(titleLink);
     article.appendChild(heading);
@@ -304,7 +271,7 @@
     actions.appendChild(watchLink);
     const detailLink = document.createElement("a");
     detailLink.className = "secondary-link";
-    detailLink.href = item.detailUrl;
+    detailLink.href = item.url;
     detailLink.textContent = "Open time note";
     actions.appendChild(detailLink);
     article.appendChild(actions);
@@ -314,49 +281,15 @@
   const currentSearchMatches = (searchId, query, mode) =>
     searchId === latestSearchId && input.value.trim() === query && selectedMode() === mode;
 
-  const updateResultStatus = (query) => {
-    const shown = renderedUrls.size;
-    if (batchOffset < activeResults.length) {
-      status.textContent = `Showing ${shown} of ${activeResults.length} matches for "${query}".`;
-      showMoreButton.hidden = false;
-    } else {
-      status.textContent = `${shown} ${shown === 1 ? "match" : "matches"} for "${query}".`;
-      showMoreButton.hidden = true;
-    }
-  };
-
-  const loadNextBatch = async (searchId, query, mode) => {
-    const handles = activeResults.slice(batchOffset, batchOffset + batchSize);
-    if (handles.length === 0) {
-      updateResultStatus(query);
-      return;
-    }
-    setBusy(true);
-    const loaded = await Promise.allSettled(handles.map((result) => result.data()));
-    if (!currentSearchMatches(searchId, query, mode)) {
-      return;
-    }
-
-    batchOffset += handles.length;
-    const cards = [];
-    for (const result of loaded) {
-      if (result.status !== "fulfilled") {
-        continue;
-      }
-      const item = pagefindItem(result.value);
-      if (!item || renderedUrls.has(item.detailUrl)) {
-        continue;
-      }
-      renderedUrls.add(item.detailUrl);
-      cards.push(renderResult(item));
-    }
-    if (renderedUrls.size === 0) {
-      throw new Error("Pagefind returned matches whose required metadata could not be loaded.");
-    }
-    results.append(...cards);
-    setBusy(false);
-    updateResultStatus(query);
-  };
+  const list = createSearchResults({
+    results,
+    status,
+    showMoreButton,
+    loadResultData: (result) => result.data(),
+    pagefindItem,
+    renderResult,
+    noMatches: "No matches yet. Try a ship, class, navy, battle, weapon, person, policy, or doctrine term.",
+  });
 
   const filtersForMode = (mode) => {
     const filters = { type: "segment" };
@@ -369,32 +302,30 @@
   };
 
   const runSearch = async (query, mode, searchId) => {
-    try {
-      const pagefind = await loadPagefind();
-      const response = await pagefind.search(query, { filters: filtersForMode(mode) });
-      if (!currentSearchMatches(searchId, query, mode)) {
-        return;
-      }
-      activeResults = Array.isArray(response?.results) ? response.results : [];
-      batchOffset = 0;
-      renderedUrls = new Set();
-      results.replaceChildren();
-      if (activeResults.length === 0) {
-        setBusy(false);
-        showMoreButton.hidden = true;
-        status.textContent = "No matches yet. Try a ship, class, navy, battle, weapon, person, policy, or doctrine term.";
-        return;
-      }
-      await loadNextBatch(searchId, query, mode);
-    } catch (error) {
-      if (!currentSearchMatches(searchId, query, mode)) {
+    const isCurrent = () => currentSearchMatches(searchId, query, mode);
+    const onError = (error) => {
+      if (!isCurrent()) {
         return;
       }
       console.error("Time Notes finder failed:", error);
       resetPagefind();
-      resetResultState();
+      list.reset();
       blankState.hidden = true;
       status.textContent = loadErrorMessage();
+    };
+    try {
+      const pagefind = await loadPagefind();
+      if (!isCurrent()) {
+        return;
+      }
+      const response = await pagefind.search(query, { filters: filtersForMode(mode) });
+      if (!isCurrent()) {
+        return;
+      }
+      const handles = Array.isArray(response?.results) ? response.results : [];
+      await list.show({ query, handles, isCurrent, onError });
+    } catch (error) {
+      onError(error);
     }
   };
 
@@ -418,7 +349,7 @@
     latestSearchId += 1;
     const searchId = latestSearchId;
     window.clearTimeout(debounceTimer);
-    resetResultState();
+    list.reset();
 
     if (!query) {
       blankState.hidden = false;
@@ -427,8 +358,7 @@
     }
 
     blankState.hidden = true;
-    setBusy(true);
-    setLoadingStatus(`Searching for "${query}"`);
+    list.loading(`Searching for "${query}"`);
     if (immediate) {
       void runSearch(query, mode, searchId);
     } else {
@@ -505,23 +435,6 @@
       input.focus();
     });
   }
-  showMoreButton.addEventListener("click", () => {
-    const query = input.value.trim();
-    const mode = selectedMode();
-    if (!query || batchOffset >= activeResults.length) {
-      return;
-    }
-    const searchId = latestSearchId;
-    setLoadingStatus(`Loading more matches for "${query}"`);
-    void loadNextBatch(searchId, query, mode).catch((error) => {
-      if (!currentSearchMatches(searchId, query, mode)) {
-        return;
-      }
-      console.error("Time Notes result batch failed:", error);
-      setBusy(false);
-      status.textContent = "More results could not be loaded. Activate Show more to retry.";
-    });
-  });
   window.addEventListener("popstate", () => restoreFromUrl(true));
 
   restoreFromUrl(true);

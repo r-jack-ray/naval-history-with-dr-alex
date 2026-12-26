@@ -131,6 +131,20 @@ export function buildTopicPageMetadata(
   };
 }
 
+export function buildTopicListMetadata(
+  topic: Pick<SiteTopic, "title">,
+  list: "segments" | "videos",
+  currentPage: number,
+  lastPage: number,
+): PageMetadata {
+  const title = boundText(topic.title, 105);
+  const label = list === "segments" ? "Time Notes" : "Video Guides";
+  return {
+    title: `${title} | ${label}, Page ${currentPage} | ${siteName}`,
+    description: `Browse page ${currentPage} of ${lastPage} of the ${label.toLowerCase()} about ${title} in Dr. Alex Clarke's videos.`,
+  };
+}
+
 export function buildTimeNoteBrowseMetadata(currentPage: number, lastPage: number): PageMetadata {
   return {
     title: `Browse Naval History Time Notes, Page ${currentPage} | ${siteName}`,

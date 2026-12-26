@@ -1,0 +1,60 @@
+---
+import { findVideoById, type ArchiveSegment, type ArchiveVideo } from "../data/archive";
+
+type Props = {
+  nextPageUrl?: string;
+} & (
+  | { list: "segments"; rows: ArchiveSegment[] }
+  | { list: "videos"; rows: ArchiveVideo[] }
+);
+
+const { list, rows, nextPageUrl } = Astro.props;
+const baseUrl = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const nextLabel = list === "segments" ? "More time notes" : "More video guides";
+const timeNoteCountLabel = (count: number) => count === 1 ? "1 time note" : `${count} time notes`;
+---
+
+{nextPageUrl && <p data-pagefind-ignore><a href={nextPageUrl}>{nextLabel} (page 2)</a></p>}
+{list === "segments" ? (
+  <ol class="segment-list topic-segment-list" data-topic-time-notes>
+    {
+      rows.map((segment) => {
+        const video = findVideoById(segment.videoId);
+        if (video === undefined) {
+          throw new Error(`Topic segment ${segment.slug} references missing video ${segment.videoId}.`);
+        }
+        return (
+          <li>
+            <a href={`${baseUrl}segments/${segment.slug}/`}>
+              <div class="topic-segment-source">
+                <strong>{segment.videoTitle}</strong>
+                <small>Video date <time datetime={video.videoDateAt}>{video.videoDateLabel}</time></small>
+              </div>
+              <div class="topic-segment-note">
+                <span>{segment.start}</span>
+                <strong>{segment.title}</strong>
+                <small>{segment.kindLabel}</small>
+              </div>
+            </a>
+          </li>
+        );
+      })
+    }
+  </ol>
+) : (
+  <ul class="small-card-list" data-topic-video-guides>
+    {
+      rows.map((video) => (
+        <li>
+          <a href={`${baseUrl}videos/${video.slug}/`}>
+            <strong>{video.title}</strong>
+            <span>Video date <time datetime={video.videoDateAt}>{video.videoDateLabel}</time> · {timeNoteCountLabel(video.segmentSlugs.length)}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+)}
+{nextPageUrl && <p data-pagefind-ignore><a href={nextPageUrl}>{nextLabel} (page 2)</a></p>}

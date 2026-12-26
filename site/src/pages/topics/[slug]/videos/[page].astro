@@ -1,0 +1,17 @@
+---
+import TopicContinuation from "../../../../components/TopicContinuation.astro";
+import {
+  getTopicContinuationPaths,
+  videosForTopic,
+  type ArchiveVideo,
+  type TopicListProps,
+} from "../../../../data/archive";
+
+export function getStaticPaths() {
+  return getTopicContinuationPaths(videosForTopic, "videoCount");
+}
+
+const page = Astro.props as TopicListProps<ArchiveVideo>;
+---
+
+<TopicContinuation list="videos" {...page} />

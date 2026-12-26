@@ -5,6 +5,7 @@ import { performance } from "node:perf_hooks";
 
 import { britishEnglishLocale } from "../../../src/locale.js";
 import { isPublicTopic } from "../../../src/site/public-topic.js";
+import { paginateTopicRows, topicPageSize } from "../../../src/site/topic-pagination.js";
 import { parseVideoDurationSeconds } from "../../../src/site/video-seo.js";
 
 const archiveInitializationStartedAt = performance.now();
@@ -116,6 +117,15 @@ export interface ArchiveTopic {
 
 export interface TopicPathProps {
   topic: ArchiveTopic;
+  segments: ArchiveSegment[];
+  videos: ArchiveVideo[];
+}
+
+export interface TopicListProps<T> {
+  topic: ArchiveTopic;
+  rows: T[];
+  currentPage: number;
+  lastPage: number;
 }
 
 export interface TopicRef {
@@ -533,8 +543,27 @@ export function getSegmentPaths() {
 export function getTopicPaths(): Array<{ params: { slug: string }; props: TopicPathProps }> {
   return publicArchiveTopics.map((topic) => ({
     params: { slug: topic.slug },
-    props: { topic },
+    props: {
+      topic,
+      segments: paginateTopicRows(segmentsForTopic(topic))[0] ?? [],
+      videos: paginateTopicRows(videosForTopic(topic))[0] ?? [],
+    },
   }));
+}
+
+export function getTopicContinuationPaths<T>(
+  rowsForTopic: (topic: ArchiveTopic) => T[],
+  count: "segmentCount" | "videoCount",
+): Array<{ params: { slug: string; page: string }; props: TopicListProps<T> }> {
+  return publicArchiveTopics.flatMap((topic) => {
+    if (topic[count] <= topicPageSize) return [];
+    const pages = paginateTopicRows(rowsForTopic(topic));
+    // The first slice of each list shares the topic landing page.
+    return pages.slice(1).map((rows, index) => ({
+      params: { slug: topic.slug, page: String(index + 2) },
+      props: { topic, rows, currentPage: index + 2, lastPage: pages.length },
+    }));
+  });
 }
 
 export function findVideoById(videoId: string): ArchiveVideo | undefined {
