@@ -2,7 +2,13 @@
 
 Research paused on 26 December 2026. The [task list](2026-12-26_T11-14-03-0600_beginner-rolling-tasks.tsv) contains **only untouched topics**. Each row is an independent assignment of one to ten topics. A single named topic is enough for a smaller run. Nothing starts automatically.
 
-## First task
+## Resuming with limited processing time
+
+Start with the [latest checkpoint](2026-12-26_T11-50-00-0600_beginner-rolling-integration.md). The first task below and the totals at the pause are historical examples. Use the current worksheets and review records to subtract finished work. A missing review needs only that verdict. Reuse existing research and successful checks when the evidence, selection and relevant inputs are unchanged. Check for a saved completion result before restarting an interrupted command.
+
+For these rolling tasks use Sol at medium effort for fetching and routine research. Use separate Sol agents at high effort for specialist research, historical review and beginner editing. Reserve Astra for specific unresolved disputes. Keep the two reviews independent and request both again for changed wording. Save small groups as they finish and combine ready selections for one set of production checks.
+
+## First task at the original pause
 
 > Research, independently review and compile only the remaining topics in P4-137-C using the beginner rolling plan. Save progress and stop. Do not change or build the site.
 
