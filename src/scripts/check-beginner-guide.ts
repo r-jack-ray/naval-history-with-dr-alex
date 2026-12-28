@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { DomUtils, parseDocument } from "htmlparser2";
 import type { Page } from "puppeteer-core";
 
+import { britishEnglishLocale } from "../locale.js";
 import { siteArchiveSegmentBucketId, type SiteArchiveManifest, type SiteSegment, type SiteTopic } from "../site/archive-data.js";
 import { topicIntroductions } from "../site/beginner-guide.js";
 import { readArchive } from "./check-rendered-topics.js";
@@ -15,6 +16,7 @@ import { type InteractionContext, navigate, submit, withPage } from "./site-inte
 const intro = "[data-start-here]";
 const terms = "[data-terms-here]";
 const summary = `${terms} summary`;
+const termTitleOrder = new Intl.Collator(britishEnglishLocale, { numeric: true, sensitivity: "base" });
 
 async function checkFocus(page: Page, selector: string): Promise<void> {
   const visible = await page.$eval(selector, (node) => {
@@ -66,7 +68,8 @@ async function checkAllTerms(ctx: InteractionContext, files: SiteArchiveManifest
           const topic = bySlug.get(slug);
           assert.ok(topic, slug);
           return topic;
-        }).filter((topic) => topic.summary?.trim());
+        }).filter((topic) => topic.summary?.trim())
+          .sort((left, right) => termTitleOrder.compare(left.title, right.title));
         const hrefs = expected.map((topic) => `${ctx.siteBase}topics/${topic.slug}/`);
         const html = await readFile(join(ctx.siteDist, "segments", note.slug, "index.html"), "utf8");
         const blocks = DomUtils.findAll((node) => "data-terms-here" in node.attribs, parseDocument(html));
@@ -109,7 +112,7 @@ export async function checkBeginnerGuide(ctx: InteractionContext): Promise<void>
     const topic = topics.find((entry) => entry.slug === slug);
     assert.ok(topic?.summary, slug);
     return { href: `${siteBase}topics/${slug}/`, title: topic.title, description: topic.summary };
-  });
+  }).sort((left, right) => termTitleOrder.compare(left.title, right.title));
   for (const required of ["fleet-composition", "large-surface-combatants", "naval-force-structure"]) {
     assert.ok(host.topics.some(({ slug }) => slug === required), required);
   }

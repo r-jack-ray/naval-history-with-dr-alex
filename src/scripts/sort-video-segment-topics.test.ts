@@ -24,7 +24,7 @@ test("parses a bounded worker count and optional shard directory", () => {
   );
 });
 
-test("sorts every shard field and topic array and skips the shared topic store", async () => {
+test("sorts shard fields and topic arrays without rewriting the shared topic store", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "sort-video-segment-topics-"));
   try {
     const shardsPath = path.join(root, "shards");
@@ -69,7 +69,10 @@ test("sorts every shard field and topic array and skips the shared topic store",
       topics: ["cruisers", "royal-navy"],
       videoId: "unordered-fields-video",
     }, null, 2)}\n`;
-    const topicsText = "{\n  \"mustRemain\": true\n}\n";
+    const topicsText = JSON.stringify({topics: [
+      {slug: "royal-navy", title: "Royal Navy"},
+      {slug: "cruisers", title: "Cruisers"},
+    ]});
     await Promise.all([
       writeFile(unsortedPath, unsortedText, "utf8"),
       writeFile(unorderedFieldsPath, unorderedFieldsText, "utf8"),
@@ -167,6 +170,44 @@ test("sorts every shard field and topic array and skips the shared topic store",
       workerCount: workers,
     });
     assert.deepEqual(await readdir(root), ["shards"]);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test("sorts video and note topics by natural display title, falling back to unknown slugs", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "sort-video-segment-titles-"));
+  try {
+    const file = path.join(root, "video.json");
+    const registry = path.join(root, "topics.json");
+    const slugs = ["a7m-reppu", "air-defence", "early", "later", "radar"];
+    const ordered = ["air-defence", "a7m-reppu", "radar", "later", "early"];
+    await writeFile(registry, JSON.stringify({topics: [
+      {slug: "a7m-reppu", title: "Mitsubishi A7M Reppu", summary: "A fighter."},
+      {slug: "air-defence", title: "Air Defence", summary: "Protection against air attack."},
+      {slug: "early", title: "Type 10"},
+      {slug: "later", title: "Type 2"},
+    ]}));
+    await writeFile(file, shardText("video", slugs, [segment("first", "0:00", slugs)]));
+    const runtime = {stdout: () => {}};
+    const result = await runSortVideoSegmentTopics(root, runtime);
+    assert.equal(result.sortedTopicArrayCount, 2);
+    assert.equal(await readFile(file, "utf8"), shardText("video", ordered, [segment("first", "0:00", ordered)]));
+    assert.equal((await runSortVideoSegmentTopics(root, runtime)).changedFileCount, 0);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test("rejects an invalid topic registry before rewriting any shards", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "sort-video-segment-registry-"));
+  try {
+    const file = path.join(root, "video.json");
+    const original = shardText("video", ["ships", "aircraft"], []);
+    await writeFile(file, original);
+    await writeFile(path.join(root, "topics.json"), JSON.stringify({topics: [{slug: "ships"}]}));
+    await assert.rejects(runSortVideoSegmentTopics(root), /topics\.json/u);
+    assert.equal(await readFile(file, "utf8"), original);
   } finally {
     await rm(root, {recursive: true, force: true});
   }

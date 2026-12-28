@@ -1,3 +1,4 @@
+import { compareTopicTitles } from "../locale.js";
 import type { SiteSegment, SiteTopic } from "./archive-data.js";
 
 type Note = Pick<SiteSegment, "slug" | "videoId" | "topics" | "title" | "start" | "youtubeUrl">;
@@ -95401,5 +95402,5 @@ export function resolveGuideTerms(note: Pick<SiteSegment, "topics">, topics: Rea
     const topic = topics.get(slug);
     if (!topic) throw new Error(`Unknown time note topic ${slug}.`);
     return topic.summary?.trim() ? [topic] : [];
-  });
+  }).sort((left, right) => compareTopicTitles(left.title, right.title));
 }

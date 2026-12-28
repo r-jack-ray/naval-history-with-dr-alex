@@ -44,7 +44,18 @@ test("an introduction must be unique and belong to an existing topic on the note
   assert.throws(() => resolveIntroductions([selection], detached, topics), /port.*delivery/u);
 });
 
-test("terms follow the note's order, regardless of topic registry order", () => {
+test("terms sort naturally by visible title without reordering the note's topics", () => {
+  const reppu = { slug: "a7m-reppu", title: "Mitsubishi A7M Reppu", summary: "A Japanese fighter." };
+  const defence = { slug: "air-defence", title: "Air Defence", summary: "Protection against air attack." };
+  const ten = { slug: "type-10", title: "Type 10", summary: "Tenth design." };
+  const two = { slug: "type-2", title: "Type 2", summary: "Second design." };
+  const subjects = [reppu, defence, ten, two];
+  const bySlug = new Map(subjects.map((topic) => [topic.slug, topic]));
+  assert.deepEqual(resolveGuideTerms({ topics: subjects }, bySlug), [defence, reppu, two, ten]);
+  assert.deepEqual(subjects, [reppu, defence, ten, two]);
+});
+
+test("terms include only the note's topics and reject missing references", () => {
   assert.deepEqual(resolveGuideTerms(note, topics), [port, supply]);
   assert.deepEqual(resolveGuideTerms({ topics: [supply] }, topics), [supply]);
   assert.deepEqual(resolveGuideTerms({ topics: [] }, topics), []);

@@ -3,10 +3,10 @@ import { availableParallelism } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { type CuratedVideoFileSeed, parseCuratedVideoFile, } from "../content/schemas/index.js";
-import { britishEnglishLocale } from "../locale.js";
+import { type CuratedVideoFileSeed, parseCuratedTopicStore, parseCuratedVideoFile } from "../content/schemas/index.js";
+import { britishEnglishLocale, compareTopicTitles } from "../locale.js";
 import { writeTextAtomically } from "../pipeline/atomic-write.js";
-import { listVideoSegmentShardFileNames } from "../site/video-segment-files.js";
+import { curatedTopicStoreFileName, listVideoSegmentShardFileNames } from "../site/video-segment-files.js";
 
 const DEFAULT_INPUT = path.resolve("src/derived/video-segments");
 
@@ -96,8 +96,27 @@ function parseWorkerCount(value: string | undefined): number {
   return workers;
 }
 
-export function sortTopicSlugs(topics: readonly string[]): string[] {
-  return [...topics].sort((left, right) => left.localeCompare(right, britishEnglishLocale, {numeric: true}));
+async function readTopicTitles(directory: string): Promise<ReadonlyMap<string, string>> {
+  const registryPath = path.join(directory, curatedTopicStoreFileName);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(registryPath, "utf8"));
+  } catch (error) {
+    // Standalone shard directories can be sorted before they have a registry.
+    if (directory !== DEFAULT_INPUT && (error as NodeJS.ErrnoException).code === "ENOENT") return new Map();
+    throw new Error(`Could not read topic registry ${registryPath}.`, {cause: error});
+  }
+  const store = parseCuratedTopicStore(parsed, `Topic registry ${registryPath}`);
+  return new Map(store.topics.map(({slug, title}) => [slug, title]));
+}
+
+export function sortTopicSlugs(
+    topics: readonly string[],
+    titles: ReadonlyMap<string, string> = new Map(),
+): string[] {
+  return [...topics].sort((left, right) =>
+      compareTopicTitles(titles.get(left) ?? left, titles.get(right) ?? right)
+      || left.localeCompare(right, britishEnglishLocale, {numeric: true}));
 }
 
 function topicArraysMatch(left: readonly string[], right: readonly string[]): boolean {
@@ -140,7 +159,7 @@ function sortSegmentFields(
   };
 }
 
-async function sortTopicsInFile(filePath: string): Promise<FileSortResult> {
+async function sortTopicsInFile(filePath: string, titles: ReadonlyMap<string, string>): Promise<FileSortResult> {
   const originalText = await readFile(filePath, "utf8");
   let parsed: unknown;
   try {
@@ -151,12 +170,12 @@ async function sortTopicsInFile(filePath: string): Promise<FileSortResult> {
 
   const data = parseCuratedVideoFile(parsed, `Video-segment shard ${filePath}`);
   let sortedTopicArrayCount = 0;
-  const videoTopics = sortTopicSlugs(data.topics);
+  const videoTopics = sortTopicSlugs(data.topics, titles);
   if (!topicArraysMatch(videoTopics, data.topics)) {
     sortedTopicArrayCount += 1;
   }
   const segments = data.segments.map((segment) => {
-    const topics = sortTopicSlugs(segment.topics);
+    const topics = sortTopicSlugs(segment.topics, titles);
     if (!topicArraysMatch(topics, segment.topics)) {
       sortedTopicArrayCount += 1;
     }
@@ -185,6 +204,7 @@ export async function runSortVideoSegmentTopics(
   const stdout = runtime.stdout ?? ((text: string) => console.log(text));
   const stderr = runtime.stderr ?? ((text: string) => console.error(text));
   const fileNames = await listVideoSegmentShardFileNames(resolvedInputDirectory);
+  const titles = await readTopicTitles(resolvedInputDirectory);
   const requestedWorkers = runtime.workers === undefined
       ? defaultSortVideoSegmentTopicsWorkerCount()
       : parseWorkerCount(String(runtime.workers));
@@ -205,7 +225,7 @@ export async function runSortVideoSegmentTopics(
       }
       const filePath = path.join(resolvedInputDirectory, fileName);
       try {
-        outcomes[index] = {filePath, result: await sortTopicsInFile(filePath)};
+        outcomes[index] = {filePath, result: await sortTopicsInFile(filePath, titles)};
       } catch (error) {
         outcomes[index] = {error, filePath};
       }
@@ -256,8 +276,8 @@ export async function runSortVideoSegmentTopics(
 function usage(): string {
   return `Usage: npm run fix:video-segment-topic-order -- [directory] [options]
 
-Sorts schema fields plus video-level and segment-level topic arrays in every shard JSON file.
-The shared topics.json registry is excluded.
+Sorts schema fields and orders video and time-note topics naturally by display title.
+Reads titles from topics.json without rewriting it. Unregistered topics sort by slug.
 
 Options:
   --workers <count>  Worker count. Defaults to min(8, available CPUs).
