@@ -18,18 +18,17 @@ yyyy-MM-dd_THH-mm-ss_<summary-name>.md
 
 Rules:
 
-- Use local time.
-- Include the UTC offset without a colon in the filename.
+- Use local time without a UTC offset or time zone suffix.
 - Use an ASCII, lowercase, hyphenated summary name with no spaces.
 - Keep the file extension as `.md`.
 
 Example:
 
 ```text
-2026-06-14_T05-29-19_episode-14-summary.md
+2026-06-14_T05-29-19_some-task-short-description.md
 ```
 
-Also include the full ISO 8601 timestamp in the file header, using colons in the time and UTC offset:
+Use the same local date and time in the file header in ISO 8601 format, with colons between hours, minutes and seconds.
 
 ```text
 Timestamp: 2026-06-14T05:29:19
